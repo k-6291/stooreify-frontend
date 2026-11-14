@@ -6,12 +6,11 @@ const Shipping = () => {
   const { user } = useAuth();
   const [shippingOrders, setShippingOrders] = useState([]);
 
-  // جلب طلبات المرسل من الخادم
   const fetchShippingOrders = async () => {
     if (!user?.token) return;
 
     try {
-      const response = await fetch('http://localhost:5000/api/shipping/get', {
+      const response = await fetch(`${process.env.REACT_APP_API_URL}/api/shipping/get`, {
         headers: { Authorization: `Bearer ${user.token}` }
       });
 
@@ -58,21 +57,21 @@ const Shipping = () => {
                 </td>
               </tr>
             ) : (
-              shippingOrders.map((order, index) => (
+              shippingOrders.map((order) => (
                 <tr key={order.id}>
-  <td>{order.id}</td>
-  <td>{order.quantity}</td>
-  <td>{order.product_name || '—'}</td>        {/* ✅ */}
-  <td>{(order.buyer_name || '') + ' ' + (order.buyer_last_name || '') || '—'}</td> {/* ✅ */}
-  <td>{order.wilaya}</td>
-  <td>{order.total_price} دج</td>             {/* ✅ total_price وليس totalPrice */}
-  <td>
-    <span className="status delivered">
-      {order.status === 'packaging' ? 'قيد التجهيز' :
-       order.status === 'shipping' ? 'قيد التوصيل' : 'تم التوصيل'}
-    </span>
-  </td>
-</tr>
+                  <td>{order.id}</td>
+                  <td>{order.quantity}</td>
+                  <td>{order.product_name || '—'}</td>
+                  <td>{`${order.buyer_name || ''} ${order.buyer_last_name || ''}`.trim() || '—'}</td>
+                  <td>{order.wilaya}</td>
+                  <td>{order.total_price} دج</td>
+                  <td>
+                    <span className={`status ${order.status === 'packaging' ? 'packaging' : order.status === 'shipping' ? 'shipping' : 'delivered'}`}>
+                      {order.status === 'packaging' ? 'قيد التجهيز' : 
+                       order.status === 'shipping' ? 'قيد التوصيل' : 'تم التوصيل'}
+                    </span>
+                  </td>
+                </tr>
               ))
             )}
           </tbody>

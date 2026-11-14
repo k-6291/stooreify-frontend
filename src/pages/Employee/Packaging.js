@@ -29,7 +29,7 @@ const Packaging = () => {
     if (!user?.token) return;
 
     try {
-      const response = await fetch('http://localhost:5000/api/packaging/pending-orders', {
+      const response = await fetch(`${process.env.REACT_APP_API_URL}/api/packaging/pending-orders`, {
         headers: { Authorization: `Bearer ${user.token}` }
       });
 
@@ -48,7 +48,7 @@ const Packaging = () => {
     if (!user?.token) return;
 
     try {
-      const response = await fetch('http://localhost:5000/api/packaging/received-orders', {
+      const response = await fetch(`${process.env.REACT_APP_API_URL}/api/packaging/received-orders`, {
         headers: { Authorization: `Bearer ${user.token}` }
       });
 
@@ -70,7 +70,7 @@ const Packaging = () => {
     }
 
     try {
-      const response = await fetch(`http://localhost:5000/api/packaging/order-storage-details/${orderId}`, {
+      const response = await fetch(`${process.env.REACT_APP_API_URL}/api/packaging/order-storage-details/${orderId}`, {
         headers: { Authorization: `Bearer ${user.token}` }
       });
 
@@ -110,7 +110,7 @@ const Packaging = () => {
     }
 
     try {
-      const response = await fetch('http://localhost:5000/api/packaging/receive-order', {
+      const response = await fetch(`${process.env.REACT_APP_API_URL}/api/packaging/receive-order`, {
         method: 'POST',
         headers: {
           'Authorization': `Bearer ${user.token}`,
@@ -144,7 +144,7 @@ const Packaging = () => {
     }
 
     try {
-      const response = await fetch('http://localhost:5000/api/packaging/fetch-from-box', {
+      const response = await fetch(`${process.env.REACT_APP_API_URL}/api/packaging/fetch-from-box`, {
         method: 'POST',
         headers: {
           'Authorization': `Bearer ${user.token}`,
@@ -205,7 +205,7 @@ const Packaging = () => {
     }
 
     try {
-      const response = await fetch('http://localhost:5000/api/packaging/update-status', {
+      const response = await fetch(`${process.env.REACT_APP_API_URL}/api/packaging/update-status`, {
         method: 'PUT',
         headers: {
           'Authorization': `Bearer ${user.token}`,
@@ -222,7 +222,7 @@ const Packaging = () => {
       if (!response.ok) throw new Error('فشل في إتمام التغليف');
 
       // جلب معلومات التوصيل من الخادم
-      const deliveryResponse = await fetch(`http://localhost:5000/api/packaging/delivery-info/${selectedOrder.id}`, {
+      const deliveryResponse = await fetch(`${process.env.REACT_APP_API_URL}/api/packaging/delivery-info/${selectedOrder.id}`, {
         headers: { Authorization: `Bearer ${user.token}` }
       });
 

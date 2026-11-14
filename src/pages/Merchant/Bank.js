@@ -27,7 +27,7 @@ const Bank = () => {
     if (!user?.token) return;
     setLoadingBalance(true);
     try {
-      const res = await fetch('http://localhost:5000/api/bank/balance', {
+      const res = await fetch(`${process.env.REACT_APP_API_URL}/api/bank/balance`, {
         headers: { Authorization: `Bearer ${user.token}` }
       });
       if (!res.ok) throw new Error('فشل جلب الرصيد');
@@ -45,7 +45,7 @@ const Bank = () => {
     if (!user?.token) return;
     setLoadingTransactions(true);
     try {
-      const res = await fetch('http://localhost:5000/api/bank/transactions', {
+      const res = await fetch(`${process.env.REACT_APP_API_URL}/api/bank/transactions`, {
         headers: { Authorization: `Bearer ${user.token}` }
       });
       if (!res.ok) throw new Error('فشل جلب المعاملات');
@@ -79,7 +79,7 @@ const Bank = () => {
     }
 
     try {
-      const res = await fetch('http://localhost:5000/api/bank/withdraw', {
+      const res = await fetch(`${process.env.REACT_APP_API_URL}/api/bank/withdraw`, {
         method: 'POST',
         headers: {
           'Authorization': `Bearer ${user.token}`,

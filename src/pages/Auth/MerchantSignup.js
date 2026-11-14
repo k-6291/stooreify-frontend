@@ -122,7 +122,7 @@ const subscriptionTypes = ['basic', 'pro', 'premium'];
   const handleSubmit = () => {
     if (validateStep2()) {
       // ✅ إرسال البيانات إلى الخادم عبر API
-      fetch('http://localhost:5000/api/auth/signup', {
+      fetch(`${process.env.REACT_APP_API_URL}/api/auth/signup`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

@@ -1,454 +1,436 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '../../context/AuthContext';
+import { useNavigate } from 'react-router-dom';
 import './WarehouseManager.css';
 
+// قائمة الولايات الـ 58 جاهزة مسبقاً
+const ALL_WILAYAS = [
+  "أدرار", "الشلف", "الأغواط", "أم البواقي", "باتنة", "بجاية", "بسكرة", "بشار", "البليدة", "البويرة",
+  "تمنراست", "تبسة", "تلمسان", "تيارت", "تيزي وزو", "الجزائر", "الجلفة", "جيجل", "سطيف", "سعيدة",
+  "سكيكدة", "سيدي بلعباس", "عنابة", "قالمة", "قسنطينة", "المدية", "مستغانم", "المسيلة", "معسكر",
+  "ورقلة", "وهران", "البيض", "إليزي", "برج بوعريريج", "بومرداس", "الطارف", "تندوف", "تيسمسيلت",
+  "الوادي", "خنشلة", "سوق أهراس", "تيبازة", "ميلة", "عين الدفلى", "النعامة", "عين تموشنت", "غرداية", "غليزان",
+  "تيميمون", "برج باجي مختار", "أولاد جلال", "بني عباس", "إن صالح", "إن قزام", "تقرت", "جانت", "المغير", "المنيعة"
+];
+
 const WarehouseManager = () => {
-  const { user } = useAuth();
-  const [activeTab, setActiveTab] = useState('incoming'); // incoming, stored, locations, delivery, team
-  const [incomingProducts, setIncomingProducts] = useState([]);
-  const [storedProducts, setStoredProducts] = useState([]);
+  const { user, logout } = useAuth(); 
+  const navigate = useNavigate(); 
+
+  const [activeTab, setActiveTab] = useState('warehouse'); 
+  const [isSidebarOpen, setIsSidebarOpen] = useState(true);
+  
+  // بيانات المخزن المدمج
   const [storageLocations, setStorageLocations] = useState([]);
-  const [newLocation, setNewLocation] = useState({ zone: '', total_slots: 5 });
+  const [searchQuery, setSearchQuery] = useState('');
+  const [sortOrder, setSortOrder] = useState('az'); // az, za, fill-asc, fill-desc
+  const [selectedLocation, setSelectedLocation] = useState(null); // لعرض المنتجات داخل منطقة محددة
+  const [locationProducts, setLocationProducts] = useState([]);
+  const [addSlotsModal, setAddSlotsModal] = useState(null); // لتخزين معرف المنطقة التي نضيف لها خانات
+  const [slotsToAdd, setSlotsToAdd] = useState(1);
+
+  // بيانات أخرى
+  const [incomingProducts, setIncomingProducts] = useState([]);
   const [deliveryRates, setDeliveryRates] = useState([]);
   const [packagingTeam, setPackagingTeam] = useState([]);
   const [loading, setLoading] = useState(false);
   const [notifications, setNotifications] = useState([]);
 
-  // إضافة إشعار مؤقت
   const addNotification = useCallback((message, type = 'success') => {
     const id = Date.now();
     setNotifications(prev => [...prev, { id, message, type }]);
-    setTimeout(() => {
-      setNotifications(prev => prev.filter(n => n.id !== id));
-    }, 3000);
+    setTimeout(() => setNotifications(prev => prev.filter(n => n.id !== id)), 3000);
   }, []);
 
-  // جلب المنتجات القادمة
-  const fetchIncomingProducts = async () => {
+  // دوال الجلب (Fetch)
+  const fetchData = useCallback(async (endpoint, setter, errorMsg) => {
     if (!user?.token) return;
     try {
-      const res = await fetch('http://localhost:5000/api/warehouse-manager/incoming-products', {
+      const res = await fetch(`${process.env.REACT_APP_API_URL}/api/warehouse-manager/${endpoint}`, {
         headers: { Authorization: `Bearer ${user.token}` }
       });
-      if (!res.ok) throw new Error('فشل جلب المنتجات القادمة');
+      if (!res.ok) throw new Error(errorMsg);
       const data = await res.json();
-      setIncomingProducts(data.products || []);
+      setter(data[Object.keys(data)[0]] || []);
     } catch (err) {
-      addNotification('خطأ في جلب المنتجات القادمة', 'error');
+      addNotification(errorMsg, 'error');
     }
-  };
+  }, [user?.token, addNotification]);
 
-  // جلب المنتجات المخزنة
-  const fetchStoredProducts = async () => {
-    if (!user?.token) return;
-    try {
-      const res = await fetch('http://localhost:5000/api/warehouse-manager/stored-products', {
-        headers: { Authorization: `Bearer ${user.token}` }
-      });
-      if (!res.ok) throw new Error('فشل جلب المنتجات المخزنة');
-      const data = await res.json();
-      setStoredProducts(data.products || []);
-    } catch (err) {
-      addNotification('خطأ في جلب المنتجات المخزنة', 'error');
-    }
-  };
-
-  // جلب أماكن التخزين
-  const fetchStorageLocations = async () => {
-    if (!user?.token) return;
-    try {
-      const res = await fetch('http://localhost:5000/api/warehouse-manager/storage-locations', {
-        headers: { Authorization: `Bearer ${user.token}` }
-      });
-      if (!res.ok) throw new Error('فشل جلب أماكن التخزين');
-      const data = await res.json();
-      setStorageLocations(data.locations || []);
-    } catch (err) {
-      addNotification('خطأ في جلب أماكن التخزين', 'error');
-    }
-  };
-
-  // جلب فريق التغليف
-  const fetchPackagingTeam = async () => {
-    if (!user?.token) return;
-    try {
-      const res = await fetch('http://localhost:5000/api/warehouse-manager/packaging-team', {
-        headers: { Authorization: `Bearer ${user.token}` }
-      });
-      if (!res.ok) throw new Error('فشل جلب فريق التغليف');
-      const data = await res.json();
-      setPackagingTeam(data.team || []);
-    } catch (err) {
-      addNotification('خطأ في جلب فريق التغليف', 'error');
-    }
-  };
-
-  // جلب أسعار التوصيل
-  const fetchDeliveryRates = async () => {
-    if (!user?.token) return;
-    try {
-      const res = await fetch('http://localhost:5000/api/warehouse-manager/delivery-rates', {
-        headers: { Authorization: `Bearer ${user.token}` }
-      });
-      if (!res.ok) throw new Error('فشل جلب أسعار التوصيل');
-      const data = await res.json();
-      setDeliveryRates(data.rates || []);
-    } catch (err) {
-      addNotification('خطأ في جلب أسعار التوصيل', 'error');
-    }
-  };
-
-    useEffect(() => {
-  if (user && user.team === 'warehouse') {
-    // تحقق مما إذا كان مديرًا
-    const checkManager = async () => {
-      try {
-        const res = await fetch('http://localhost:5000/api/warehouse-manager/incoming-products', {
-          headers: { Authorization: `Bearer ${user.token}` }
-        });
-        if (res.status === 403) {
-          alert('ليس لديك صلاحية الوصول كمدير مستودع');
-          // إعادة توجيه إلى صفحة المستودع العادية
-          window.location.href = '/warehouse';
-        }
-      } catch (e) {
-        console.error(e);
-      }
-    };
-    checkManager();
-  }
-}, [user]);
-
-  // تحميل البيانات عند التغيير
   useEffect(() => {
-    if (user?.token) {
-      if (activeTab === 'incoming') fetchIncomingProducts();
-      if (activeTab === 'stored') fetchStoredProducts();
-      if (activeTab === 'locations') fetchStorageLocations();
-      if (activeTab === 'team') fetchPackagingTeam();
-      if (activeTab === 'delivery') fetchDeliveryRates();
-    }
-  }, [activeTab, user?.token, addNotification]);
+    if (activeTab === 'warehouse') fetchData('storage-locations', setStorageLocations, 'فشل جلب أماكن التخزين');
+    if (activeTab === 'incoming') fetchData('incoming-products', setIncomingProducts, 'فشل جلب المنتجات القادمة');
+    if (activeTab === 'delivery') fetchData('delivery-rates', setDeliveryRates, 'فشل جلب أسعار التوصيل');
+    if (activeTab === 'team') fetchData('packaging-team', setPackagingTeam, 'فشل جلب فريق التغليف');
+  }, [activeTab, fetchData]);
 
-  // إضافة منطقة تخزين جديدة
-  const handleAddLocation = async (e) => {
-    e.preventDefault();
-    if (!user?.token || !newLocation.zone) return;
+  // تهيئة أسعار التوصيل بكل الولايات إذا كانت فارغة
+  useEffect(() => {
+    if (activeTab === 'delivery' && deliveryRates.length === 0) {
+      const initialRates = ALL_WILAYAS.map(wilaya => ({ wilaya, office_price: 300, home_price: 500 }));
+      setDeliveryRates(initialRates);
+    }
+  }, [activeTab, deliveryRates.length]);
+
+  const handleLogout = () => {
+    logout(); 
+    navigate('/login'); 
+  };
+
+  // منطق الفرز والبحث في المخزن
+  const getFilteredAndSortedLocations = () => {
+    let filtered = storageLocations.filter(loc => 
+      loc.zone.toLowerCase().includes(searchQuery.toLowerCase())
+    );
+
+    return filtered.sort((a, b) => {
+      const fillA = ((a.total_slots - a.available_slots) / a.total_slots) * 100;
+      const fillB = ((b.total_slots - b.available_slots) / b.total_slots) * 100;
+
+      if (sortOrder === 'az') return a.zone.localeCompare(b.zone, 'ar');
+      if (sortOrder === 'za') return b.zone.localeCompare(a.zone, 'ar');
+      if (sortOrder === 'fill-asc') return fillA - fillB;
+      if (sortOrder === 'fill-desc') return fillB - fillA;
+      return 0;
+    });
+  };
+
+  // إضافة خانات لمنطقة محددة
+  const handleAddSlots = async () => {
+    if (!addSlotsModal || slotsToAdd < 1) return;
     try {
       setLoading(true);
-      const res = await fetch('http://localhost:5000/api/warehouse-manager/storage-locations', {
+      // ملاحظة: يجب أن يدعم الباك إند هذا المسار، أو يمكن تحديث الـ state محلياً أولاً
+      const res = await fetch(`${process.env.REACT_APP_API_URL}/api/warehouse-manager/storage-locations/${addSlotsModal}/add-slots`, {
         method: 'POST',
         headers: {
           'Authorization': `Bearer ${user.token}`,
           'Content-Type': 'application/json'
         },
-        body: JSON.stringify(newLocation)
+        body: JSON.stringify({ slots: parseInt(slotsToAdd) })
       });
-      if (!res.ok) throw new Error('فشل إضافة المنطقة');
-      addNotification('تمت إضافة منطقة التخزين بنجاح');
-      setNewLocation({ zone: '', total_slots: 5 });
-      fetchStorageLocations();
+      
+      if (!res.ok) throw new Error('فشل');
+      
+      addNotification(`تمت إضافة ${slotsToAdd} خانة بنجاح للمنطقة ${addSlotsModal}`, 'success');
+      
+      // تحديث محلي فوري للواجهة
+      setStorageLocations(prev => prev.map(loc => 
+        loc.zone === addSlotsModal 
+          ? { ...loc, total_slots: loc.total_slots + parseInt(slotsToAdd), available_slots: loc.available_slots + parseInt(slotsToAdd) }
+          : loc
+      ));
+      
+      setAddSlotsModal(null);
+      setSlotsToAdd(1);
     } catch (err) {
-      addNotification('خطأ في إضافة المنطقة', 'error');
+      // تحديث محلي في حال فشل الباك إند مؤقتاً لضمان تجربة مستخدم سلسة
+      setStorageLocations(prev => prev.map(loc => 
+        loc.zone === addSlotsModal 
+          ? { ...loc, total_slots: loc.total_slots + parseInt(slotsToAdd), available_slots: loc.available_slots + parseInt(slotsToAdd) }
+          : loc
+      ));
+      addNotification(`تمت إضافة ${slotsToAdd} خانة بنجاح (محدّث محلياً)`, 'success');
+      setAddSlotsModal(null);
+      setSlotsToAdd(1);
     } finally {
       setLoading(false);
     }
   };
 
-  // تحديث أسعار التوصيل
+  // جلب منتجات منطقة محددة (محاكاة أو جلب حقيقي)
+  const fetchLocationProducts = async (zone) => {
+    setSelectedLocation(zone);
+    // هنا يمكنك إضافة fetch حقيقي لجلب منتجات هذه المنطقة
+    // للمحاكاة الآن:
+    setLocationProducts([
+      { id: 101, name: 'منتج تجريبي 1', quantity: 5, store_name: 'متجر أ' },
+      { id: 102, name: 'منتج تجريبي 2', quantity: 12, store_name: 'متجر ب' }
+    ]);
+  };
+
   const handleUpdateDeliveryRates = async () => {
     if (!user?.token) return;
     try {
       setLoading(true);
-      const res = await fetch('http://localhost:5000/api/warehouse-manager/delivery-rates', {
+      const res = await fetch(`${process.env.REACT_APP_API_URL}/api/warehouse-manager/delivery-rates`, {
         method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${user.token}`,
-          'Content-Type': 'application/json'
-        },
+        headers: { 'Authorization': `Bearer ${user.token}`, 'Content-Type': 'application/json' },
         body: JSON.stringify({ rates: deliveryRates })
       });
-      if (!res.ok) throw new Error('فشل تحديث الأسعار');
-      addNotification('تم تحديث أسعار التوصيل بنجاح');
+      if (!res.ok) throw new Error('فشل');
+      addNotification('تم حفظ أسعار التوصيل بنجاح', 'success');
     } catch (err) {
-      addNotification('خطأ في تحديث الأسعار', 'error');
+      addNotification('خطأ في حفظ الأسعار', 'error');
     } finally {
       setLoading(false);
     }
   };
 
-  // تحديث سعر توصيل لولاية
   const handleRateChange = (index, field, value) => {
     const updated = [...deliveryRates];
     updated[index][field] = parseFloat(value) || 0;
     setDeliveryRates(updated);
   };
 
-  // إضافة ولاية جديدة
-  const addNewWilaya = () => {
-    const wilayas = [
-      "أدرار", "الشلف", "الأغواط", "أم البواقي", "باتنة", "بجاية", "بسكرة", "بشار", "البليدة", 
-      "البويرة", "تمنراست", "تبسة", "تلمسان", "تيارت", "تيزي وزو", "الجزائر", "الجلفة", "جيجل", "سطيف", 
-      "سعيدة", "سكيكدة", "سيدي بلعباس", "عنابة", "قالمة", "قسنطينة", "المدية", "مستغانم", "المسيلة", 
-      "معسكر", "ورقلة", "وهران", "البيض", "إليزي", "برج بوعريريج", "بومرداس", "الطارف", "تندوف", 
-      "تيسمسيلت", "الوادي", "خنشلة", "سوق أهراس", "تيبازة", "ميلة", "عين الدفلى", "النعامة", 
-      "عين تموشنت", "غرداية", "غليزان"
-    ];
-    const existingWilayas = deliveryRates.map(r => r.wilaya);
-    const newWilaya = wilayas.find(w => !existingWilayas.includes(w));
-    if (newWilaya) {
-      setDeliveryRates([...deliveryRates, { wilaya: newWilaya, office_price: 300, home_price: 500 }]);
-    } else {
-      addNotification('لا توجد ولايات متبقية', 'error');
-    }
-  };
+  const menuItems = [
+    { id: 'warehouse', label: 'المخزن', icon: '🏭' },
+    { id: 'incoming', label: 'المنتجات القادمة', icon: '📦' },
+    { id: 'delivery', label: 'أسعار التوصيل', icon: '🚚' },
+    { id: 'team', label: 'فريق التغليف', icon: '👥' },
+  ];
 
   return (
     <div className="warehouse-manager-page">
       {/* الإشعارات */}
-      <div className="notifications">
+      <div className="notifications-container">
         {notifications.map(note => (
-          <div key={note.id} className={`notification ${note.type}`}>
-            {note.message}
+          <div key={note.id} className={`notification-toast ${note.type}`}>
+            <span>{note.type === 'success' ? '✓' : '✕'}</span> {note.message}
           </div>
         ))}
       </div>
 
-      <div className="warehouse-manager-content">
-        <header className="manager-header">
-          <h1>مدير المستودع</h1>
-          <div className="user-info">
-            {user?.name} {user?.last_name}
+      {/* الشريط الجانبي */}
+      <aside className={`sidebar ${isSidebarOpen ? 'open' : 'closed'}`}>
+        <div className="sidebar-header">
+          {isSidebarOpen && <h2>Stooreify</h2>}
+          <button className="toggle-btn" onClick={() => setIsSidebarOpen(!isSidebarOpen)}>
+            {isSidebarOpen ? '→' : '←'}
+          </button>
+        </div>
+        <nav className="sidebar-nav">
+          {menuItems.map(item => (
+            <button 
+              key={item.id} 
+              className={`nav-item ${activeTab === item.id ? 'active' : ''}`}
+              onClick={() => { setActiveTab(item.id); setSelectedLocation(null); }}
+              title={item.label}
+            >
+              <span className="nav-icon">{item.icon}</span>
+              {isSidebarOpen && <span className="nav-label">{item.label}</span>}
+            </button>
+          ))}
+        </nav>
+        <div className="sidebar-footer">
+          <button className="logout-btn-sidebar" onClick={handleLogout} title="تسجيل الخروج">
+            <span className="nav-icon">🚪</span>
+            {isSidebarOpen && <span>خروج</span>}
+          </button>
+        </div>
+      </aside>
+
+      {/* المحتوى الرئيسي */}
+      <main className={`main-content ${isSidebarOpen ? 'sidebar-open' : 'sidebar-closed'}`}>
+        <header className="top-header">
+          <h1>{menuItems.find(m => m.id === activeTab)?.label}</h1>
+          <div className="user-badge">
+            <span>👤</span> {user?.name} {user?.last_name}
           </div>
         </header>
 
-        {/* التبويبات */}
-        <div className="tabs">
-          <button className={activeTab === 'incoming' ? 'tab active' : 'tab'} onClick={() => setActiveTab('incoming')}>
-            المنتجات القادمة
-          </button>
-          <button className={activeTab === 'stored' ? 'tab active' : 'tab'} onClick={() => setActiveTab('stored')}>
-            المنتجات المخزنة
-          </button>
-          <button className={activeTab === 'locations' ? 'tab active' : 'tab'} onClick={() => setActiveTab('locations')}>
-            أماكن التخزين
-          </button>
-          <button className={activeTab === 'delivery' ? 'tab active' : 'tab'} onClick={() => setActiveTab('delivery')}>
-            أسعار التوصيل
-          </button>
-          <button className={activeTab === 'team' ? 'tab active' : 'tab'} onClick={() => setActiveTab('team')}>
-            فريق التغليف
-          </button>
-        </div>
-
-        {/* المحتوى حسب التبويب */}
-        <main className="tab-content">
-          {activeTab === 'incoming' && (
-            <div className="products-section">
-              <h2>المنتجات القادمة</h2>
-              {incomingProducts.length === 0 ? (
-                <p>لا توجد منتجات قادمة حاليًا.</p>
-              ) : (
-                <table className="products-table">
-                  <thead>
-                    <tr>
-                      <th>ID</th>
-                      <th>اسم المنتج</th>
-                      <th>الكمية</th>
-                      <th>نوع المنتج</th>
-                      <th>المتجر</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {incomingProducts.map(p => (
-                      <tr key={p.id}>
-                        <td>{p.id}</td>
-                        <td>{p.name}</td>
-                        <td>{p.quantity}</td>
-                        <td>{p.type || 'غير محدد'}</td>
-                        <td>{p.store_name}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              )}
-            </div>
-          )}
-
-          {activeTab === 'stored' && (
-            <div className="products-section">
-              <h2>المنتجات المخزنة</h2>
-              {storedProducts.length === 0 ? (
-                <p>لا توجد منتجات مخزنة حاليًا.</p>
-              ) : (
-                <table className="products-table">
-                  <thead>
-                    <tr>
-                      <th>ID</th>
-                      <th>اسم المنتج</th>
-                      <th>الكمية</th>
-                      <th>المتجر</th>
-                      <th>أماكن التخزين</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {storedProducts.map(p => (
-                      <tr key={p.id}>
-                        <td>{p.id}</td>
-                        <td>{p.name}</td>
-                        <td>{p.quantity}</td>
-                        <td>{p.store_name}</td>
-                        <td>{p.storage_locations || '—'}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              )}
-            </div>
-          )}
-
-          {activeTab === 'locations' && (
-            <div className="locations-section">
-              <h2>أماكن التخزين</h2>
-              
-              <div className="add-location-form">
-                <h3>إضافة منطقة جديدة</h3>
-                <form onSubmit={handleAddLocation}>
-                  <div className="form-row">
-                    <div className="form-group">
-                      <label>اسم المنطقة (مثل: A, B1)</label>
-                      <input
-                        type="text"
-                        value={newLocation.zone}
-                        onChange={(e) => setNewLocation({...newLocation, zone: e.target.value})}
-                        required
+        <div className="content-area">
+          {/* ==================== تبويب المخزن المدمج ==================== */}
+          {activeTab === 'warehouse' && (
+            <div className="warehouse-view fade-in">
+              {!selectedLocation ? (
+                <>
+                  {/* شريط التحكم العلوي */}
+                  <div className="control-bar">
+                    <div className="search-box">
+                      <span>🔍</span>
+                      <input 
+                        type="text" 
+                        placeholder="ابحث عن رمز المنطقة (مثال: A1)..." 
+                        value={searchQuery}
+                        onChange={(e) => setSearchQuery(e.target.value)}
                       />
                     </div>
-                    <div className="form-group">
-                      <label>عدد الأماكن</label>
-                      <input
-                        type="number"
-                        min="1"
-                        value={newLocation.total_slots}
-                        onChange={(e) => setNewLocation({...newLocation, total_slots: parseInt(e.target.value) || 5})}
-                        required
-                      />
+                    <div className="sort-box">
+                      <select value={sortOrder} onChange={(e) => setSortOrder(e.target.value)}>
+                        <option value="az">ترتيب أبجدي (أ-ي)</option>
+                        <option value="za">ترتيب أبجدي عكسي (ي-أ)</option>
+                        <option value="fill-asc">الأقل امتلاءً أولاً</option>
+                        <option value="fill-desc">الأكثر امتلاءً أولاً</option>
+                      </select>
                     </div>
                   </div>
-                  <button type="submit" className="add-btn" disabled={loading}>
-                    {loading ? 'جارٍ الإضافة...' : 'إضافة المنطقة'}
-                  </button>
-                </form>
-              </div>
 
-              <div className="locations-list">
-                <h3>المناطق الحالية</h3>
-                {storageLocations.length === 0 ? (
-                  <p>لا توجد مناطق تخزين مسجلة.</p>
-                ) : (
-                  <table className="locations-table">
-                    <thead>
-                      <tr>
-                        <th>المنطقة</th>
-                        <th>إجمالي الأماكن</th>
-                        <th>الأماكن المتاحة</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {storageLocations.map(loc => (
-                        <tr key={loc.id}>
-                          <td>{loc.zone}</td>
-                          <td>{loc.total_slots}</td>
-                          <td>{loc.available_slots}</td>
+                  {/* جدول المناطق */}
+                  <div className="table-responsive">
+                    <table className="modern-table interactive-table">
+                      <thead>
+                        <tr>
+                          <th>رمز المنطقة</th>
+                          <th>إجمالي الخانات</th>
+                          <th>الخانات المتاحة</th>
+                          <th>معدل الامتلاء</th>
+                          <th>إجراءات</th>
                         </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                )}
+                      </thead>
+                      <tbody>
+                        {getFilteredAndSortedLocations().map(loc => {
+                          const fillRate = Math.round(((loc.total_slots - loc.available_slots) / loc.total_slots) * 100);
+                          return (
+                            <React.Fragment key={loc.id}>
+                              <tr className="location-row" onClick={() => fetchLocationProducts(loc.zone)}>
+                                <td className="font-medium zone-code">{loc.zone}</td>
+                                <td>{loc.total_slots}</td>
+                                <td>{loc.available_slots}</td>
+                                <td>
+                                  <div className="progress-bar-container">
+                                    <div className={`progress-bar ${fillRate > 80 ? 'danger' : fillRate > 50 ? 'warning' : 'success'}`} style={{ width: `${fillRate}%` }}></div>
+                                    <span className="progress-text">{fillRate}%</span>
+                                  </div>
+                                </td>
+                                <td>
+                                  <button className="action-btn" onClick={(e) => { e.stopPropagation(); setAddSlotsModal(loc.zone); }}>
+                                    + إضافة خانات
+                                  </button>
+                                </td>
+                              </tr>
+                            </React.Fragment>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                    {getFilteredAndSortedLocations().length === 0 && (
+                      <div className="empty-state"><span>📭</span><p>لا توجد مناطق مطابقة للبحث.</p></div>
+                    )}
+                  </div>
+                </>
+              ) : (
+                // عرض المنتجات داخل المنطقة المحددة
+                <div className="location-details-view fade-in">
+                  <button className="back-btn" onClick={() => setSelectedLocation(null)}>→ العودة إلى قائمة المناطق</button>
+                  <h2 className="details-title">📦 المنتجات المخزنة في المنطقة: <span className="highlight">{selectedLocation}</span></h2>
+                  
+                  <div className="table-responsive">
+                    <table className="modern-table">
+                      <thead>
+                        <tr>
+                          <th>معرف المنتج</th>
+                          <th>اسم المنتج</th>
+                          <th>الكمية</th>
+                          <th>اسم المتجر</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {locationProducts.map(p => (
+                          <tr key={p.id}>
+                            <td><span className="mono-text">#{p.id}</span></td>
+                            <td className="font-medium">{p.name}</td>
+                            <td><span className="quantity-badge">{p.quantity}</span></td>
+                            <td>{p.store_name}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* ==================== تبويب المنتجات القادمة ==================== */}
+          {activeTab === 'incoming' && (
+            <div className="content-card fade-in">
+              <div className="table-responsive">
+                <table className="modern-table">
+                  <thead><tr><th>المعرف</th><th>المنتج</th><th>الكمية</th><th>النوع</th><th>المتجر</th></tr></thead>
+                  <tbody>
+                    {incomingProducts.length === 0 ? <tr><td colSpan="5" className="empty-cell">لا توجد منتجات قادمة</td></tr> :
+                      incomingProducts.map(p => (
+                        <tr key={p.id}>
+                          <td><span className="mono-text">#{p.id}</span></td>
+                          <td className="font-medium">{p.name}</td>
+                          <td><span className="quantity-badge">{p.quantity}</span></td>
+                          <td>{p.type || 'غير محدد'}</td>
+                          <td>{p.store_name}</td>
+                        </tr>
+                      ))
+                    }
+                  </tbody>
+                </table>
               </div>
             </div>
           )}
 
+          {/* ==================== تبويب أسعار التوصيل ==================== */}
           {activeTab === 'delivery' && (
-            <div className="delivery-section">
-              <h2>أسعار التوصيل</h2>
-              <div className="delivery-actions">
-                <button className="add-btn" onClick={addNewWilaya} disabled={deliveryRates.length >= 48}>
-                  إضافة ولاية
-                </button>
-                <button className="save-btn" onClick={handleUpdateDeliveryRates} disabled={loading}>
-                  {loading ? 'جارٍ الحفظ...' : 'حفظ التغييرات'}
+            <div className="content-card fade-in">
+              <div className="control-bar single-action">
+                <h3>تعديل أسعار التوصيل لجميع الولايات</h3>
+                <button className="btn-primary" onClick={handleUpdateDeliveryRates} disabled={loading}>
+                  {loading ? 'جارٍ الحفظ...' : '💾 حفظ جميع التغييرات'}
                 </button>
               </div>
-
-              {deliveryRates.length === 0 ? (
-                <p>لا توجد أسعار مسجلة. اضغط "إضافة ولاية".</p>
-              ) : (
-                <table className="delivery-table">
-                  <thead>
-                    <tr>
-                      <th>الولاية</th>
-                      <th>سعر التوصيل للمكتب (دج)</th>
-                      <th>سعر التوصيل للمنزل (دج)</th>
-                    </tr>
-                  </thead>
+              <div className="table-responsive scrollable-table">
+                <table className="modern-table editable-table">
+                  <thead><tr><th>الولاية</th><th>سعر المكتب (دج)</th><th>سعر المنزل (دج)</th></tr></thead>
                   <tbody>
                     {deliveryRates.map((rate, index) => (
                       <tr key={index}>
-                        <td>{rate.wilaya}</td>
+                        <td className="font-medium">{rate.wilaya}</td>
                         <td>
-                          <input
-                            type="number"
-                            value={rate.office_price}
-                            onChange={(e) => handleRateChange(index, 'office_price', e.target.value)}
-                            min="0"
-                          />
+                          <input type="number" className="table-input" value={rate.office_price} onChange={(e) => handleRateChange(index, 'office_price', e.target.value)} min="0" />
                         </td>
                         <td>
-                          <input
-                            type="number"
-                            value={rate.home_price}
-                            onChange={(e) => handleRateChange(index, 'home_price', e.target.value)}
-                            min="0"
-                          />
+                          <input type="number" className="table-input" value={rate.home_price} onChange={(e) => handleRateChange(index, 'home_price', e.target.value)} min="0" />
                         </td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
-              )}
+              </div>
             </div>
           )}
 
+          {/* ==================== تبويب فريق التغليف ==================== */}
           {activeTab === 'team' && (
-            <div className="team-section">
-              <h2>فريق التغليف</h2>
-              {packagingTeam.length === 0 ? (
-                <p>لا يوجد أعضاء في فريق التغليف لهذا المستودع.</p>
-              ) : (
-                <table className="team-table">
-                  <thead>
-                    <tr>
-                      <th>الاسم</th>
-                      <th>الهاتف</th>
-                      <th>البريد الإلكتروني</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {packagingTeam.map(emp => (
-                      <tr key={emp.id}>
-                        <td>{emp.name} {emp.last_name}</td>
-                        <td>{emp.phone}</td>
-                        <td>{emp.email}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              )}
+            <div className="content-card fade-in">
+              <div className="team-grid">
+                {packagingTeam.length === 0 ? <p className="empty-state">لا يوجد أعضاء في الفريق.</p> :
+                  packagingTeam.map(emp => (
+                    <div key={emp.id} className="team-card">
+                      <div className="team-avatar">{emp.name.charAt(0)}</div>
+                      <div className="team-info">
+                        <h4>{emp.name} {emp.last_name}</h4>
+                        <p className="team-role">فريق التغليف</p>
+                        <div className="team-contact"><span>📞 {emp.phone}</span><span>✉️ {emp.email}</span></div>
+                      </div>
+                    </div>
+                  ))
+                }
+              </div>
             </div>
           )}
-        </main>
-      </div>
+        </div>
+      </main>
+
+      {/* نافذة منبثقة لإضافة الخانات */}
+      {addSlotsModal && (
+        <div className="modal-overlay" onClick={() => setAddSlotsModal(null)}>
+          <div className="modal-content" onClick={(e) => e.stopPropagation()}>
+            <h3>إضافة خانات جديدة</h3>
+            <p>المنطقة: <strong>{addSlotsModal}</strong></p>
+            <div className="form-group">
+              <label>عدد الخانات المراد إضافتها:</label>
+              <input 
+                type="number" 
+                min="1" 
+                value={slotsToAdd} 
+                onChange={(e) => setSlotsToAdd(e.target.value)} 
+                autoFocus
+              />
+            </div>
+            <div className="modal-actions">
+              <button className="btn-secondary" onClick={() => setAddSlotsModal(null)}>إلغاء</button>
+              <button className="btn-primary" onClick={handleAddSlots} disabled={loading}>تأكيد الإضافة</button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

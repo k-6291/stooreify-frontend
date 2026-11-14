@@ -21,7 +21,7 @@ const Confirmation = () => {
     if (!user?.token) return;
     try {
       setLoading(true);
-      const res = await fetch('http://localhost:5000/api/confirmation/pending', {
+      const res = await fetch(`${process.env.REACT_APP_API_URL}/api/confirmation/pending`, {
         headers: { Authorization: `Bearer ${user.token}` }
       });
       if (!res.ok) throw new Error('فشل في جلب الطلبات');
@@ -39,7 +39,7 @@ const Confirmation = () => {
   const fetchAssignedOrders = async () => {
     if (!user?.token) return;
     try {
-      const res = await fetch('http://localhost:5000/api/confirmation/assigned', {
+      const res = await fetch(`${process.env.REACT_APP_API_URL}/api/confirmation/assigned`, {
         headers: { Authorization: `Bearer ${user.token}` }
       });
       if (!res.ok) throw new Error('فشل في جلب الطلبات المستلمة');
@@ -60,7 +60,7 @@ const Confirmation = () => {
   const handleAssignOrder = async (orderId) => {
     if (!user?.token) return;
     try {
-      const res = await fetch('http://localhost:5000/api/confirmation/assign', {
+      const res = await fetch(`${process.env.REACT_APP_API_URL}/api/confirmation/assign`, {
         method: 'POST',
         headers: {
           'Authorization': `Bearer ${user.token}`,
@@ -96,7 +96,7 @@ const Confirmation = () => {
 
     setProcessingOrderId(selectedOrder.id);
     try {
-      const res = await fetch('http://localhost:5000/api/confirmation/record-attempt', {
+      const res = await fetch(`${process.env.REACT_APP_API_URL}/api/confirmation/record-attempt`, {
         method: 'POST',
         headers: {
           'Authorization': `Bearer ${user.token}`,
@@ -285,7 +285,7 @@ const Confirmation = () => {
                 <p><strong>اسم المنتج:</strong> {selectedOrder.product_name}</p>
                 {selectedOrder.product_image && (
                   <img
-                    src={`http://localhost:5000${selectedOrder.product_image}`}
+                    src={`${process.env.REACT_APP_API_URL}${selectedOrder.product_image}`}
                     alt={selectedOrder.product_name}
                     className="product-image"
                   />

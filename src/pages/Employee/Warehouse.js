@@ -23,7 +23,7 @@ const Warehouse = () => {
   const fetchReturnRequests = async () => {
     if (!user?.token) return;
     try {
-      const res = await fetch('http://localhost:5000/api/warehouse/return-requests', {
+      const res = await fetch(`${process.env.REACT_APP_API_URL}/api/warehouse/return-requests`, {
         headers: { Authorization: `Bearer ${user.token}` }
       });
       if (!res.ok) throw new Error('فشل في جلب الطلبات المرتجعة');
@@ -37,7 +37,7 @@ const Warehouse = () => {
   const fetchIncomingProducts = async () => {
     if (!user?.token) return;
     try {
-      const res = await fetch('http://localhost:5000/api/warehouse/incoming-products', {
+      const res = await fetch(`${process.env.REACT_APP_API_URL}/api/warehouse/incoming-products`, {
         headers: { Authorization: `Bearer ${user.token}` }
       });
       if (!res.ok) throw new Error('فشل في جلب المنتجات القادمة');
@@ -84,7 +84,7 @@ const Warehouse = () => {
     }
 
    try {
-    const res = await fetch('http://localhost:5000/api/warehouse/distribute-boxes', {
+    const res = await fetch(`${process.env.REACT_APP_API_URL}/api/warehouse/distribute-boxes`, {
       method: 'POST',
       headers: { 'Authorization': `Bearer ${user.token}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({ productId: selectedProduct.id, boxes: boxQuantities.map(q => ({ quantity: q })) })
@@ -147,7 +147,7 @@ const Warehouse = () => {
       payload.newBoxes = inspectionForm.newBoxes;
     }
 
-    const res = await fetch('http://localhost:5000/api/warehouse/inspect-return-item', {
+    const res = await fetch(`${process.env.REACT_APP_API_URL}/api/warehouse/inspect-return-item`, {
       method: 'POST',
       headers: {
         'Authorization': `Bearer ${user.token}`,

@@ -39,7 +39,7 @@ const Office = () => {
     setErrorMessage('');
 
     try {
-      const res = await fetch('http://localhost:5000/api/office/incoming-products', {
+      const res = await fetch(`${process.env.REACT_APP_API_URL}/api/office/incoming-products`, {
         headers: { Authorization: `Bearer ${user.token}` }
       });
 
@@ -66,7 +66,7 @@ const Office = () => {
     setLoading(prev => ({ ...prev, withdrawals: true }));
 
     try {
-      const res = await fetch('http://localhost:5000/api/office/pending-withdrawals', {
+      const res = await fetch(`${process.env.REACT_APP_API_URL}/api/office/pending-withdrawals`, {
         headers: { Authorization: `Bearer ${user.token}` }
       });
 
@@ -93,7 +93,7 @@ const Office = () => {
     setLoading(prev => ({ ...prev, warehouses: true }));
 
     try {
-      const res = await fetch('http://localhost:5000/api/admin/warehouses', {
+      const res = await fetch(`${process.env.REACT_APP_API_URL}/api/admin/warehouses`, {
         headers: { Authorization: `Bearer ${user.token}` }
       });
 
@@ -144,7 +144,7 @@ const Office = () => {
     try {
       setProcessingPickupId(selectedProduct.id);
 
-      const res = await fetch('http://localhost:5000/api/office/confirm-product-receipt', {
+      const res = await fetch(`${process.env.REACT_APP_API_URL}/api/office/confirm-product-receipt`, {
         method: 'POST',
         headers: {
           'Authorization': `Bearer ${user.token}`,
@@ -191,7 +191,7 @@ const Office = () => {
     }
 
     try {
-      const res = await fetch(`http://localhost:5000/api/office/confirm-withdrawal/${selectedWithdrawal.id}`, {
+      const res = await fetch(`${process.env.REACT_APP_API_URL}/api/office/confirm-withdrawal/${selectedWithdrawal.id}`, {
         method: 'PUT',
         headers: {
           'Authorization': `Bearer ${user.token}`,

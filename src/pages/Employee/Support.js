@@ -17,7 +17,7 @@ const Support = () => {
   const fetchActivationRequests = async () => {
     if (!user?.token) return;
     try {
-      const response = await fetch('http://localhost:5000/api/support/activation-requests', {
+      const response = await fetch(`${process.env.REACT_APP_API_URL}/api/support/activation-requests`, {
         headers: { Authorization: `Bearer ${user.token}` }
       });
       if (!response.ok) throw new Error('فشل في جلب طلبات التفعيل');
@@ -33,7 +33,7 @@ const Support = () => {
   const fetchReturnRequests = async () => {
     if (!user?.token) return;
     try {
-      const response = await fetch('http://localhost:5000/api/support/return-requests', {
+      const response = await fetch(`${process.env.REACT_APP_API_URL}/api/support/return-requests`, {
         headers: { Authorization: `Bearer ${user.token}` }
       });
       if (!response.ok) throw new Error('فشل في جلب طلبات الإرجاع');
@@ -49,7 +49,7 @@ const Support = () => {
   const fetchTrackingOrders = async (day) => {
     if (!user?.token) return;
     try {
-      const response = await fetch(`http://localhost:5000/api/support/tracking-orders/${day}`, {
+      const response = await fetch(`${process.env.REACT_APP_API_URL}/api/support/tracking-orders/${day}`, {
         headers: { Authorization: `Bearer ${user.token}` }
       });
       if (!response.ok) throw new Error('فشل في جلب طلبات التتبع');
@@ -81,7 +81,7 @@ const Support = () => {
     }
 
     try {
-      const response = await fetch(`http://localhost:5000/api/support/activate/${accountId}`, {
+      const response = await fetch(`${process.env.REACT_APP_API_URL}/api/support/activate/${accountId}`, {
         method: 'PUT',
         headers: { Authorization: `Bearer ${user.token}` }
       });
@@ -112,7 +112,7 @@ const Support = () => {
     if (!window.confirm('هل أنت متأكد أنك تريد حذف هذا الحساب؟')) return;
 
     try {
-      const response = await fetch(`http://localhost:5000/api/support/delete/${accountId}`, {
+      const response = await fetch(`${process.env.REACT_APP_API_URL}/api/support/delete/${accountId}`, {
         method: 'DELETE',
         headers: { Authorization: `Bearer ${user.token}` }
       });
@@ -143,7 +143,7 @@ const Support = () => {
     if (!window.confirm('هل أنت متأكد من قبول طلب الإرجاع؟')) return;
 
     try {
-      const response = await fetch('http://localhost:5000/api/support/approve-return', {
+      const response = await fetch(`${process.env.REACT_APP_API_URL}/api/support/approve-return`, {
         method: 'POST', // ← كان PUT، غيرته إلى POST
         headers: {
           'Authorization': `Bearer ${user.token}`,
@@ -182,7 +182,7 @@ const Support = () => {
     if (!window.confirm('هل أنت متأكد من رفض طلب الإرجاع؟')) return;
 
     try {
-      const response = await fetch('http://localhost:5000/api/support/reject-return', {
+      const response = await fetch(`${process.env.REACT_APP_API_URL}/api/support/reject-return`, {
         method: 'POST', // ← كان PUT، غيرته إلى POST
         headers: {
           'Authorization': `Bearer ${user.token}`,
@@ -221,7 +221,7 @@ const Support = () => {
   const notes = prompt('أضف ملاحظة (اختياري):');
 
   try {
-    const response = await fetch(`http://localhost:5000/api/support/update-tracking-status/${orderId}`, {
+    const response = await fetch(`${process.env.REACT_APP_API_URL}/api/support/update-tracking-status/${orderId}`, {
       method: 'POST',
       headers: {
         'Authorization': `Bearer ${user.token}`,

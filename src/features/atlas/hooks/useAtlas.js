@@ -13,7 +13,7 @@ const useAtlas = () => {
       if (!user?.token) return;
       setIsLoading(true);
       try {
-        const res = await fetch('http://localhost:5000/api/atlas/welcome', {
+        const res = await fetch(`${process.env.REACT_APP_API_URL}/api/atlas/welcome`, {
           headers: { Authorization: `Bearer ${user.token}` }
         });
         const data = await res.json();
@@ -36,7 +36,7 @@ const useAtlas = () => {
     setIsLoading(true);
 
     try {
-      const res = await fetch('http://localhost:5000/api/atlas/chat', {
+      const res = await fetch(`${process.env.REACT_APP_API_URL}/api/atlas/chat`, {
         method: 'POST',
         headers: {
           'Authorization': `Bearer ${user.token}`,

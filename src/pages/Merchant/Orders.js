@@ -40,7 +40,7 @@ const Orders = () => {
   const fetchProducts = async () => {
     if (!user?.token) return;
     try {
-      const res = await fetch('http://localhost:5000/api/products/get', {
+      const res = await fetch(`${process.env.REACT_APP_API_URL}/api/products/get`, {
         headers: { Authorization: `Bearer ${user.token}` }
       });
       if (!res.ok) throw new Error('فشل جلب المنتجات');
@@ -55,7 +55,7 @@ const Orders = () => {
   const fetchOrders = async () => {
     if (!user?.token) return;
     try {
-      const res = await fetch('http://localhost:5000/api/orders/get', {
+      const res = await fetch(`${process.env.REACT_APP_API_URL}/api/orders/get`, {
         headers: { Authorization: `Bearer ${user.token}` }
       });
       if (!res.ok) throw new Error('فشل جلب الطلبات');
@@ -94,7 +94,7 @@ const Orders = () => {
     }
 
     try {
-      const res = await fetch('http://localhost:5000/api/orders/add', {
+      const res = await fetch(`${process.env.REACT_APP_API_URL}/api/orders/add`, {
         method: 'POST',
         headers: {
           'Authorization': `Bearer ${user.token}`,
@@ -133,7 +133,7 @@ const Orders = () => {
     if (!user?.token) return addNotification('يجب تسجيل الدخول', 'error');
 
     try {
-      const res = await fetch(`http://localhost:5000/api/orders/delete/${orderId}`, {
+      const res = await fetch(`${process.env.REACT_APP_API_URL}/api/orders/delete/${orderId}`, {
         method: 'DELETE',
         headers: { Authorization: `Bearer ${user.token}` }
       });
@@ -155,7 +155,7 @@ const Orders = () => {
   const handleSendOrder = async (orderId) => {
     if (!user?.token) return addNotification('يجب تسجيل الدخول', 'error');
     try {
-      const res = await fetch(`http://localhost:5000/api/orders/send/${orderId}`, {
+      const res = await fetch(`${process.env.REACT_APP_API_URL}/api/orders/send/${orderId}`, {
         method: 'PUT',
         headers: { 'Authorization': `Bearer ${user.token}` }
       });
@@ -173,14 +173,14 @@ const Orders = () => {
 
     try {
       if (confirmationMethod === 'self') {
-        const res = await fetch(`http://localhost:5000/api/orders/confirm/${orderToConfirm}`, {
+        const res = await fetch(`${process.env.REACT_APP_API_URL}/api/orders/confirm/${orderToConfirm}`, {
           method: 'PUT',
           headers: { 'Authorization': `Bearer ${user.token}` }
         });
         if (!res.ok) throw new Error('فشل التأكيد');
         addNotification('تم تأكيد الطلب');
       } else {
-        const res = await fetch('http://localhost:5000/api/orders/confirm-via-team', {
+        const res = await fetch(`${process.env.REACT_APP_API_URL}/api/orders/confirm-via-team`, {
           method: 'POST',
           headers: {
             'Authorization': `Bearer ${user.token}`,
@@ -349,9 +349,7 @@ const Orders = () => {
                   <option value="">اختر المنتج</option>
                   {products.map(product => (
                     <option key={product.id} value={product.id}>
-                      {product.name} {product.quantity > 0 && (
-                        <span className="product-quantity"> (الكمية: {product.quantity})</span>
-                      )}
+                      {product.name} {product.quantity > 0 ? `(الكمية: ${product.quantity})` : '(نفذت الكمية)'}
                     </option>
                   ))}
                 </select>

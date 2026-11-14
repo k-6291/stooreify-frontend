@@ -81,7 +81,7 @@ const Admin = () => {
     if (!user?.token) return;
 
     try {
-      const response = await fetch('http://localhost:5000/api/admin/storage-zones', {
+      const response = await fetch(`${process.env.REACT_APP_API_URL}/api/admin/storage-zones`, {
         headers: { Authorization: `Bearer ${user.token}` }
       });
 
@@ -101,7 +101,7 @@ const Admin = () => {
     if (!user?.token) return;
 
     try {
-      const response = await fetch('http://localhost:5000/api/admin/employees', {
+      const response = await fetch(`${process.env.REACT_APP_API_URL}/api/admin/employees`, {
         headers: { Authorization: `Bearer ${user.token}` }
       });
 
@@ -120,7 +120,7 @@ const Admin = () => {
     if (!user?.token) return;
 
     try {
-      const response = await fetch('http://localhost:5000/api/admin/warehouses', {
+      const response = await fetch(`${process.env.REACT_APP_API_URL}/api/admin/warehouses`, {
         headers: { Authorization: `Bearer ${user.token}` }
       });
 
@@ -139,7 +139,7 @@ const Admin = () => {
     if (!user?.token) return;
 
     try {
-      const response = await fetch('http://localhost:5000/api/admin/managers', {
+      const response = await fetch(`${process.env.REACT_APP_API_URL}/api/admin/managers`, {
         headers: { Authorization: `Bearer ${user.token}` }
       });
 
@@ -176,7 +176,7 @@ const Admin = () => {
 
   if (newZoneData.zone && newZoneData.totalSlots && newZoneData.warehouseId) {
     try {
-      const response = await fetch('http://localhost:5000/api/admin/add-zone', {
+      const response = await fetch(`${process.env.REACT_APP_API_URL}/api/admin/add-zone`, {
         method: 'POST',
         headers: {
           'Authorization': `Bearer ${user.token}`,
@@ -224,7 +224,7 @@ const Admin = () => {
 
     if (newPlaces && parseInt(newPlaces) > 0) {
       try {
-        const response = await fetch(`http://localhost:5000/api/admin/edit-zone/${selectedZone.id}`, {
+        const response = await fetch(`${process.env.REACT_APP_API_URL}/api/admin/edit-zone/${selectedZone.id}`, {
           method: 'PUT',
           headers: {
             'Authorization': `Bearer ${user.token}`,
@@ -268,7 +268,7 @@ const Admin = () => {
 
     if (Object.values(newEmployeeData).every(field => field || (field === '' && !['warehouseId'].includes(field)))) {
       try {
-        const response = await fetch('http://localhost:5000/api/admin/add-employee', {
+        const response = await fetch(`${process.env.REACT_APP_API_URL}/api/admin/add-employee`, {
           method: 'POST',
           headers: {
             'Authorization': `Bearer ${user.token}`,
@@ -310,7 +310,7 @@ const Admin = () => {
     if (!user?.token) return;
 
     try {
-      const response = await fetch('http://localhost:5000/api/admin/warehouses', {
+      const response = await fetch(`${process.env.REACT_APP_API_URL}/api/admin/warehouses`, {
         method: 'POST',
         headers: {
           'Authorization': `Bearer ${user.token}`,
@@ -347,7 +347,7 @@ const Admin = () => {
     if (!user?.token) return;
 
     try {
-      const response = await fetch(`http://localhost:5000/api/admin/warehouses/${selectedWarehouse.id}/manager`, {
+      const response = await fetch(`${process.env.REACT_APP_API_URL}/api/admin/warehouses/${selectedWarehouse.id}/manager`, {
         method: 'PUT',
         headers: {
           'Authorization': `Bearer ${user.token}`,
@@ -397,7 +397,7 @@ const Admin = () => {
     }
 
     try {
-      const response = await fetch(`http://localhost:5000/api/admin/edit-employee/${selectedEmployee.id}`, {
+      const response = await fetch(`${process.env.REACT_APP_API_URL}/api/admin/edit-employee/${selectedEmployee.id}`, {
         method: 'PUT',
         headers: {
           'Authorization': `Bearer ${user.token}`,

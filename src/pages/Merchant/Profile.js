@@ -28,14 +28,14 @@ const Profile = () => {
   useEffect(() => {
     const fetchProfile = async () => {
       try {
-        const res = await fetch('http://localhost:5000/api/profile', {
+        const res = await fetch(`${process.env.REACT_APP_API_URL}/api/profile`, {
           headers: { Authorization: `Bearer ${user?.token}` }
         });
         if (!res.ok) throw new Error('فشل جلب البيانات');
         const data = await res.json();
         setProfile(data.profile);
         if (data.profile.store_logo) {
-          setLogoPreview(`http://localhost:5000${data.profile.store_logo}`);
+          setLogoPreview(`${process.env.REACT_APP_API_URL}${data.profile.store_logo}`);
         }
       } catch (err) {
         addNotification('خطأ في جلب الملف الشخصي', 'error');
@@ -81,7 +81,7 @@ const Profile = () => {
         formData.append('store_logo', profile.store_logo);
       }
 
-      const res = await fetch('http://localhost:5000/api/profile', {
+      const res = await fetch(`${process.env.REACT_APP_API_URL}/api/profile`, {
         method: 'PUT',
         headers: { Authorization: `Bearer ${user.token}` },
         body: formData

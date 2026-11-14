@@ -22,7 +22,7 @@ const ConfirmationRequests = () => {
     const fetchConfirmationRequests = async () => {
       if (!user?.token) return;
       try {
-        const res = await fetch('http://localhost:5000/api/orders/confirmation-requests', {
+        const res = await fetch(`${process.env.REACT_APP_API_URL}/api/orders/confirmation-requests`, {
           headers: { Authorization: `Bearer ${user.token}` }
         });
         if (!res.ok) throw new Error('فشل في جلب البيانات');

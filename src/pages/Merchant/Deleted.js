@@ -23,7 +23,7 @@ const Deleted = () => {
   const fetchDeletedOrders = async () => {
     if (!user?.token) return;
     try {
-      const res = await fetch('http://localhost:5000/api/orders/deleted', {
+      const res = await fetch(`${process.env.REACT_APP_API_URL}/api/orders/deleted`, {
         headers: { Authorization: `Bearer ${user.token}` }
       });
       if (!res.ok) throw new Error('فشل جلب الطلبات المحذوفة');
@@ -48,7 +48,7 @@ const Deleted = () => {
   const handleRestore = async (orderId) => {
     if (!user?.token) return addNotification('يجب تسجيل الدخول', 'error');
     try {
-      const res = await fetch(`http://localhost:5000/api/orders/restore/${orderId}`, {
+      const res = await fetch(`${process.env.REACT_APP_API_URL}/api/orders/restore/${orderId}`, {
         method: 'PUT',
         headers: { Authorization: `Bearer ${user.token}` }
       });

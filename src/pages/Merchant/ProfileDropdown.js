@@ -42,10 +42,10 @@ const AnalyticsPage = ({ darkMode }) => {
     if (!user?.token) return;
     try {
       const [analyticsRes, chartRes] = await Promise.all([
-        fetch('http://localhost:5000/api/dashboard/analytics', {
+        fetch(`${process.env.REACT_APP_API_URL}/api/dashboard/analytics`, {
           headers: { Authorization: `Bearer ${user.token}` }
         }),
-        fetch('http://localhost:5000/api/dashboard/chart-data', {
+        fetch(`${process.env.REACT_APP_API_URL}/api/dashboard/chart-data`, {
           headers: { Authorization: `Bearer ${user.token}` }
         })
       ]);
@@ -63,7 +63,7 @@ const AnalyticsPage = ({ darkMode }) => {
   const fetchTopProducts = useCallback(async () => {
     if (!user?.token) return;
     try {
-      const res = await fetch('http://localhost:5000/api/dashboard/top-products', {
+      const res = await fetch(`${process.env.REACT_APP_API_URL}/api/dashboard/top-products`, {
         headers: { Authorization: `Bearer ${user.token}` }
       });
       if (!res.ok) throw new Error('فشل جلب المنتجات');

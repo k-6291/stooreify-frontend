@@ -42,7 +42,7 @@ const ProfileDropdown = () => {
       
        // ✅ التحقق من وجود مسار الصورة
     if (user.store_logo && typeof user.store_logo === 'string') {
-      setLogoPreview(`http://localhost:5000/uploads/logos/${user.store_logo}`);
+      setLogoPreview(`${process.env.REACT_APP_API_URL}/uploads/logos/${user.store_logo}`);
     } else {
       setLogoPreview(null);
     }
@@ -72,7 +72,7 @@ const ProfileDropdown = () => {
       });
       
       if (user.store_logo) {
-        setLogoPreview(`http://localhost:5000${user.store_logo}`);
+        setLogoPreview(`${process.env.REACT_APP_API_URL}${user.store_logo}`);
       } else {
         setLogoPreview(null);
       }
@@ -162,7 +162,7 @@ const ProfileDropdown = () => {
       return;
     }
 
-    const res = await fetch('http://localhost:5000/api/profile', {
+    const res = await fetch(`${process.env.REACT_APP_API_URL}/api/profile`, {
       method: 'PUT',
       headers: { Authorization: `Bearer ${user.token}` },
       body: formData
@@ -184,7 +184,7 @@ const ProfileDropdown = () => {
       
       // إعادة تحميل بيانات الملف الشخصي
       try {
-        const profileRes = await fetch('http://localhost:5000/api/profile', {
+        const profileRes = await fetch(`${process.env.REACT_APP_API_URL}/api/profile`, {
           headers: { Authorization: `Bearer ${user.token}` }
         });
         if (profileRes.ok) {

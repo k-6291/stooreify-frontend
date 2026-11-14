@@ -38,9 +38,9 @@ const Inventory = () => {
     if (!user?.token) return;
 
     const endpoints = [
-      'http://localhost:5000/api/inventory/get',
-      'http://localhost:5000/api/products/get',
-      'http://localhost:5000/api/merchant/my-products'
+      `${process.env.REACT_APP_API_URL}/api/inventory/get`,
+      `${process.env.REACT_APP_API_URL}/api/products/get`,
+      `${process.env.REACT_APP_API_URL}/api/merchant/my-products`
     ];
 
     for (const url of endpoints) {
@@ -141,7 +141,7 @@ const Inventory = () => {
       const typeEn = productTypesArToEn[typeAr] || 'other';
       formData.set('type', typeEn);
 
-      const response = await fetch('http://localhost:5000/api/inventory/add', {
+      const response = await fetch(`${process.env.REACT_APP_API_URL}/api/inventory/add`, {
         method: 'POST',
         headers: {
           'Authorization': `Bearer ${user.token}`,
@@ -203,7 +203,7 @@ const Inventory = () => {
             <div key={product.id || product.pickup_id || Math.random()} className="product-card">
               <div className="product-image">
                 <img
-                  src={product.image_path ? `http://localhost:5000/uploads/${product.image_path}` : 'https://via.placeholder.com/300?text=المنتج'}
+                  src={product.image_path ? `${process.env.REACT_APP_API_URL}/uploads/${product.image_path}` : 'https://via.placeholder.com/300?text=المنتج'}
                   alt={product.name || 'المنتج'}
                   onError={(e) => { e.target.src = 'https://via.placeholder.com/300?text=المنتج'; }}
                 />

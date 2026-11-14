@@ -43,12 +43,13 @@ const LandingPage = () => {
             <h1 className="english-text">
               <div className="typewriter-container">
                 <div className="loader">
-                  <span className="text" style={{ color: '#FFFFFF', fontWeight: 'bold' }}>Let's make it</span>
+                  <span className="text" style={{ color: '#FFFFFF', fontWeight: 'bold' }}>WE make it</span>
                   <div className="words">
                     <span className="word">Stooreify</span>
-                    <span className="word">simple</span>
+                    <span className="word">Easy       </span>
                     <span className="word">faster</span>
                     <span className="word">BIGGER</span>
+                    <span className="word">diffrent</span>
                     <span className="word">Stooreify</span>
                   </div>
                 </div>
@@ -75,7 +76,7 @@ const LandingPage = () => {
                <p>Stooreify ليست مجرد شركة لوجستية عادية، بل هي رؤية جديدة تهدف إلى إحداث ثورة في عالم التجارة الإلكترونية في الجزائر والعالم العربي. نحن نؤمن بأن تجربة التوصيل هي جزء أساسي من رحلة العميل، ولهذا نعمل على تقديم حلول ذكية تجعل عملاءك يحصلون على تجربة توصيل فريدة من نوعها.</p>
                 <p>مع Stooreify، يمكن للتجار التركيز على تطوير أعمالهم بينما نهتم نحن بكل التفاصيل اللوجستية. نمتلك شبكة من المخازن الذكية المنتشرة في مواقع استراتيجية، بالإضافة إلى حلول التوصيل إلى المنازل والشوارع، مما يضمن وصول منتجاتك إلى عملائك في أسرع وقت ممكن.</p>
                 <p>نعمل على تقديم تجربة شحن سلسة وآمنة، مع دعم فني مخصص وحلول مخصصة للشركات. نحن نؤمن بأن النجاح لا يأتي فقط من التوصيل السريع، بل من تجربة متكاملة تبدأ من التخزين وصولًا إلى باب العميل.</p>
-                <p>انضم إلى Stooreify اليوم وكن جزءاً من الثورة اللوجستية التي ستغير مستقبل التجارة الإلكترونية في منطقتنا.</p>
+                <p>انضم إلى Stooreify اليوم وكن جزءاً من الثورة اللوجستية التي ستغير مستقبل التجارة الإلكترونية في منطقتنا. </p>
             </div>
             
           </div>

@@ -20,7 +20,7 @@ const ReturnPage = () => {
     }
 
     try {
-      const res = await fetch('http://localhost:5000/api/return/request', {
+      const res = await fetch(`${process.env.REACT_APP_API_URL}/api/return/request`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ trackingCode, returnReason })
@@ -50,7 +50,7 @@ const ReturnPage = () => {
     }
 
     try {
-      const res = await fetch(`http://localhost:5000/api/return/check/${trackingCode}`);
+      const res = await fetch(`${process.env.REACT_APP_API_URL}/api/return/check/${trackingCode}`);
       const data = await res.json();
 
       if (!res.ok) {
