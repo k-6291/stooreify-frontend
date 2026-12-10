@@ -1,438 +1,577 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect } from 'react';
+import './Warehouse.css';
+import LogoutButton from '../../components/LogoutButton';
 import { useAuth } from '../../context/AuthContext';
-import { useNavigate } from 'react-router-dom';
-import './WarehouseManager.css';
 
-// قائمة الولايات الـ 58 جاهزة مسبقاً
-const ALL_WILAYAS = [
-  "أدرار", "الشلف", "الأغواط", "أم البواقي", "باتنة", "بجاية", "بسكرة", "بشار", "البليدة", "البويرة",
-  "تمنراست", "تبسة", "تلمسان", "تيارت", "تيزي وزو", "الجزائر", "الجلفة", "جيجل", "سطيف", "سعيدة",
-  "سكيكدة", "سيدي بلعباس", "عنابة", "قالمة", "قسنطينة", "المدية", "مستغانم", "المسيلة", "معسكر",
-  "ورقلة", "وهران", "البيض", "إليزي", "برج بوعريريج", "بومرداس", "الطارف", "تندوف", "تيسمسيلت",
-  "الوادي", "خنشلة", "سوق أهراس", "تيبازة", "ميلة", "عين الدفلى", "النعامة", "عين تموشنت", "غرداية", "غليزان",
-  "تيميمون", "برج باجي مختار", "أولاد جلال", "بني عباس", "إن صالح", "إن قزام", "تقرت", "جانت", "المغير", "المنيعة"
-];
+// --- أيقونات SVG بصرية ---
+const IconIncoming = () => <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path><polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline><line x1="12" y1="22.08" x2="12" y2="12"></line></svg>;
+const IconReturn = () => <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="9 14 4 9 9 4"></polyline><path d="M20 20v-7a4 4 0 0 0-4-4H4"></path></svg>;
+const IconCheck = () => <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>;
+const IconInspect = () => <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>;
+const IconPlus = () => <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>;
+const IconMenu = () => <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg>;
+const IconSun = () => <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></svg>;
+const IconMoon = () => <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>;
+const IconChevronLeft = () => <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>;
+const IconChevronRight = () => <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>;
 
-const WarehouseManager = () => {
-  const { user, logout } = useAuth(); 
-  const navigate = useNavigate(); 
-
-  const [activeTab, setActiveTab] = useState('warehouse'); 
-  const [isSidebarOpen, setIsSidebarOpen] = useState(true);
-  
-  // بيانات المخزن المدمج
-  const [storageLocations, setStorageLocations] = useState([]);
-  const [searchQuery, setSearchQuery] = useState('');
-  const [sortOrder, setSortOrder] = useState('az'); // az, za, fill-asc, fill-desc
-  const [selectedLocation, setSelectedLocation] = useState(null); // لعرض المنتجات داخل منطقة محددة
-  const [locationProducts, setLocationProducts] = useState([]);
-  const [addSlotsModal, setAddSlotsModal] = useState(null); // لتخزين معرف المنطقة التي نضيف لها خانات
-  const [slotsToAdd, setSlotsToAdd] = useState(1);
-
-  // بيانات أخرى
+const Warehouse = () => {
+  const { user } = useAuth();
+  const [activeTab, setActiveTab] = useState('المنتجات القادمة');
   const [incomingProducts, setIncomingProducts] = useState([]);
-  const [deliveryRates, setDeliveryRates] = useState([]);
-  const [packagingTeam, setPackagingTeam] = useState([]);
-  const [loading, setLoading] = useState(false);
-  const [notifications, setNotifications] = useState([]);
+  const [returnRequests, setReturnRequests] = useState([]);
+  const [selectedProduct, setSelectedProduct] = useState(null);
+  const [selectedReturn, setSelectedReturn] = useState(null);
+  const [showStorageModal, setShowStorageModal] = useState(false);
+  const [showBoxDetails, setShowBoxDetails] = useState([]);
+  const [boxQuantities, setBoxQuantities] = useState([0]);
+  const [showInspectionModal, setShowInspectionModal] = useState(false);
+  const [inspectionForm, setInspectionForm] = useState({
+    status: null,
+    restockDecision: null,
+    newBoxes: []
+  });
 
-  const addNotification = useCallback((message, type = 'success') => {
-    const id = Date.now();
-    setNotifications(prev => [...prev, { id, message, type }]);
-    setTimeout(() => setNotifications(prev => prev.filter(n => n.id !== id)), 3000);
-  }, []);
+  // حالات بصرية للواجهة
+  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(() => sessionStorage.getItem('warehouseSidebarCollapsed') === 'true');
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [darkMode, setDarkMode] = useState(() => localStorage.getItem('darkMode') === 'true');
 
-  // دوال الجلب (Fetch)
-  const fetchData = useCallback(async (endpoint, setter, errorMsg) => {
+  useEffect(() => {
+    localStorage.setItem('darkMode', darkMode);
+  }, [darkMode]);
+
+  const toggleSidebar = () => {
+    const next = !isSidebarCollapsed;
+    setIsSidebarCollapsed(next);
+    sessionStorage.setItem('warehouseSidebarCollapsed', String(next));
+  };
+
+  // === جلب البيانات ===
+  const fetchReturnRequests = async () => {
     if (!user?.token) return;
     try {
-      const res = await fetch(`${process.env.REACT_APP_API_URL}/api/warehouse-manager/${endpoint}`, {
+      const res = await fetch(`${process.env.REACT_APP_API_URL}/api/warehouse/return-requests`, {
         headers: { Authorization: `Bearer ${user.token}` }
       });
-      if (!res.ok) throw new Error(errorMsg);
+      if (!res.ok) throw new Error('فشل في جلب الطلبات المرتجعة');
       const data = await res.json();
-      setter(data[Object.keys(data)[0]] || []);
-    } catch (err) {
-      addNotification(errorMsg, 'error');
+      setReturnRequests(data.requests || []);
+    } catch (error) {
+      alert('فشل في جلب الطلبات المرتجعة.');
     }
-  }, [user?.token, addNotification]);
-
-  useEffect(() => {
-    if (activeTab === 'warehouse') fetchData('storage-locations', setStorageLocations, 'فشل جلب أماكن التخزين');
-    if (activeTab === 'incoming') fetchData('incoming-products', setIncomingProducts, 'فشل جلب المنتجات القادمة');
-    if (activeTab === 'delivery') fetchData('delivery-rates', setDeliveryRates, 'فشل جلب أسعار التوصيل');
-    if (activeTab === 'team') fetchData('packaging-team', setPackagingTeam, 'فشل جلب فريق التغليف');
-  }, [activeTab, fetchData]);
-
-  // تهيئة أسعار التوصيل بكل الولايات إذا كانت فارغة
-  useEffect(() => {
-    if (activeTab === 'delivery' && deliveryRates.length === 0) {
-      const initialRates = ALL_WILAYAS.map(wilaya => ({ wilaya, office_price: 300, home_price: 500 }));
-      setDeliveryRates(initialRates);
-    }
-  }, [activeTab, deliveryRates.length]);
-
-  const handleLogout = () => {
-    logout(); 
-    navigate('/login'); 
   };
 
-  // منطق الفرز والبحث في المخزن
-  const getFilteredAndSortedLocations = () => {
-    let filtered = storageLocations.filter(loc => 
-      loc.zone.toLowerCase().includes(searchQuery.toLowerCase())
-    );
-
-    return filtered.sort((a, b) => {
-      const fillA = ((a.total_slots - a.available_slots) / a.total_slots) * 100;
-      const fillB = ((b.total_slots - b.available_slots) / b.total_slots) * 100;
-
-      if (sortOrder === 'az') return a.zone.localeCompare(b.zone, 'ar');
-      if (sortOrder === 'za') return b.zone.localeCompare(a.zone, 'ar');
-      if (sortOrder === 'fill-asc') return fillA - fillB;
-      if (sortOrder === 'fill-desc') return fillB - fillA;
-      return 0;
-    });
-  };
-
-  // إضافة خانات لمنطقة محددة
-  const handleAddSlots = async () => {
-    if (!addSlotsModal || slotsToAdd < 1) return;
+  const fetchIncomingProducts = async () => {
+    if (!user?.token) return;
     try {
-      setLoading(true);
-      // ملاحظة: يجب أن يدعم الباك إند هذا المسار، أو يمكن تحديث الـ state محلياً أولاً
-      const res = await fetch(`${process.env.REACT_APP_API_URL}/api/warehouse-manager/storage-locations/${addSlotsModal}/add-slots`, {
+      const res = await fetch(`${process.env.REACT_APP_API_URL}/api/warehouse/incoming-products`, {
+        headers: { Authorization: `Bearer ${user.token}` }
+      });
+      if (!res.ok) throw new Error('فشل في جلب المنتجات القادمة');
+      const data = await res.json();
+      setIncomingProducts(data.products || []);
+    } catch (error) {
+      alert('فشل في جلب المنتجات القادمة.');
+    }
+  };
+
+  useEffect(() => {
+    if (activeTab === 'الطلبات المرتجعة') {
+      fetchReturnRequests();
+    } else if (activeTab === 'المنتجات القادمة') {
+      fetchIncomingProducts();
+    }
+  }, [activeTab, user?.token]);
+
+  // === التخزين ===
+  const handleConfirmClick = (product) => {
+    setSelectedProduct(product);
+    setShowStorageModal(true);
+    setBoxQuantities([0]);
+  };
+
+  const addBox = () => {
+    setBoxQuantities([...boxQuantities, 0]);
+  };
+
+  const updateBoxQuantity = (index, value) => {
+    const newQuantities = [...boxQuantities];
+    const numValue = Number(value);
+    newQuantities[index] = isNaN(numValue) ? 0 : Math.max(0, numValue);
+    setBoxQuantities(newQuantities);
+  };
+
+  const handleSaveDistribution = async () => {
+    if (!selectedProduct || !user?.token) return;
+
+    const total = boxQuantities.reduce((sum, q) => sum + q, 0);
+    if (total !== selectedProduct.quantity) {
+      alert(`المجموع (${total}) لا يساوي الكمية الإجمالية (${selectedProduct.quantity})`);
+      return;
+    }
+
+    try {
+      const res = await fetch(`${process.env.REACT_APP_API_URL}/api/warehouse/distribute-boxes`, {
+        method: 'POST',
+        headers: { 'Authorization': `Bearer ${user.token}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ productId: selectedProduct.id, boxes: boxQuantities.map(q => ({ quantity: q })) })
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.message);
+
+      setShowStorageModal(false);
+      setShowBoxDetails(data.newlyStoredBoxes || []);
+    } catch (error) {
+      alert('خطأ: ' + error.message);
+    }
+  };
+
+  const handleFinishBoxDetails = () => {
+    setShowBoxDetails([]);
+    fetchIncomingProducts();
+  };
+
+  // === فحص الإرجاع ===
+  const openInspectionModal = (order) => {
+    setSelectedReturn(order);
+    setShowInspectionModal(true);
+    setInspectionForm({ status: null, restockDecision: null, newBoxes: [] });
+  };
+
+  const addNewBox = () => {
+    setInspectionForm(prev => ({
+      ...prev,
+      newBoxes: [...prev.newBoxes, { quantity: 1 }]
+    }));
+  };
+
+  const removeNewBox = (index) => {
+    setInspectionForm(prev => ({
+      ...prev,
+      newBoxes: prev.newBoxes.filter((_, i) => i !== index)
+    }));
+  };
+
+  const updateNewBoxQuantity = (index, value) => {
+    const newQuantities = [...inspectionForm.newBoxes];
+    const numValue = Number(value);
+    newQuantities[index] = isNaN(numValue) ? 1 : Math.max(1, numValue);
+    setInspectionForm(prev => ({ ...prev, newBoxes: newQuantities }));
+  };
+
+  const handleInspectionSubmit = async () => {
+    if (!selectedReturn || !inspectionForm.status || !user?.token) return;
+
+    try {
+      const payload = {
+        orderId: selectedReturn.orderId,
+        inspectionStatus: inspectionForm.status,
+        restockDecision: inspectionForm.restockDecision
+      };
+
+      if (inspectionForm.restockDecision === 'new') {
+        payload.newBoxes = inspectionForm.newBoxes;
+      }
+
+      const res = await fetch(`${process.env.REACT_APP_API_URL}/api/warehouse/inspect-return-item`, {
         method: 'POST',
         headers: {
           'Authorization': `Bearer ${user.token}`,
           'Content-Type': 'application/json'
         },
-        body: JSON.stringify({ slots: parseInt(slotsToAdd) })
+        body: JSON.stringify(payload)
       });
-      
-      if (!res.ok) throw new Error('فشل');
-      
-      addNotification(`تمت إضافة ${slotsToAdd} خانة بنجاح للمنطقة ${addSlotsModal}`, 'success');
-      
-      // تحديث محلي فوري للواجهة
-      setStorageLocations(prev => prev.map(loc => 
-        loc.zone === addSlotsModal 
-          ? { ...loc, total_slots: loc.total_slots + parseInt(slotsToAdd), available_slots: loc.available_slots + parseInt(slotsToAdd) }
-          : loc
-      ));
-      
-      setAddSlotsModal(null);
-      setSlotsToAdd(1);
-    } catch (err) {
-      // تحديث محلي في حال فشل الباك إند مؤقتاً لضمان تجربة مستخدم سلسة
-      setStorageLocations(prev => prev.map(loc => 
-        loc.zone === addSlotsModal 
-          ? { ...loc, total_slots: loc.total_slots + parseInt(slotsToAdd), available_slots: loc.available_slots + parseInt(slotsToAdd) }
-          : loc
-      ));
-      addNotification(`تمت إضافة ${slotsToAdd} خانة بنجاح (محدّث محلياً)`, 'success');
-      setAddSlotsModal(null);
-      setSlotsToAdd(1);
-    } finally {
-      setLoading(false);
+
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.message || 'فشل في الفحص');
+
+      if (data.boxDetails && data.boxDetails.length > 0) {
+        setShowBoxDetails(data.boxDetails);
+      }
+
+      fetchReturnRequests();
+      setShowInspectionModal(false);
+    } catch (error) {
+      alert('خطأ: ' + error.message);
     }
-  };
-
-  // جلب منتجات منطقة محددة (محاكاة أو جلب حقيقي)
-  const fetchLocationProducts = async (zone) => {
-    setSelectedLocation(zone);
-    // هنا يمكنك إضافة fetch حقيقي لجلب منتجات هذه المنطقة
-    // للمحاكاة الآن:
-    setLocationProducts([
-      { id: 101, name: 'منتج تجريبي 1', quantity: 5, store_name: 'متجر أ' },
-      { id: 102, name: 'منتج تجريبي 2', quantity: 12, store_name: 'متجر ب' }
-    ]);
-  };
-
-  const handleUpdateDeliveryRates = async () => {
-    if (!user?.token) return;
-    try {
-      setLoading(true);
-      const res = await fetch(`${process.env.REACT_APP_API_URL}/api/warehouse-manager/delivery-rates`, {
-        method: 'POST',
-        headers: { 'Authorization': `Bearer ${user.token}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ rates: deliveryRates })
-      });
-      if (!res.ok) throw new Error('فشل');
-      addNotification('تم حفظ أسعار التوصيل بنجاح', 'success');
-    } catch (err) {
-      addNotification('خطأ في حفظ الأسعار', 'error');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleRateChange = (index, field, value) => {
-    const updated = [...deliveryRates];
-    updated[index][field] = parseFloat(value) || 0;
-    setDeliveryRates(updated);
   };
 
   const menuItems = [
-    { id: 'warehouse', label: 'المخزن', icon: '🏭' },
-    { id: 'incoming', label: 'المنتجات القادمة', icon: '📦' },
-    { id: 'delivery', label: 'أسعار التوصيل', icon: '🚚' },
-    { id: 'team', label: 'فريق التغليف', icon: '👥' },
+    { id: 'المنتجات القادمة', icon: <IconIncoming />, label: 'المنتجات القادمة', count: incomingProducts.length },
+    { id: 'الطلبات المرتجعة', icon: <IconReturn />, label: 'الطلبات المرتجعة', count: returnRequests.length }
   ];
 
-  return (
-    <div className="warehouse-manager-page">
-      {/* الإشعارات */}
-      <div className="notifications-container">
-        {notifications.map(note => (
-          <div key={note.id} className={`notification-toast ${note.type}`}>
-            <span>{note.type === 'success' ? '✓' : '✕'}</span> {note.message}
-          </div>
-        ))}
-      </div>
+  const handleTabSelect = (id) => {
+    setActiveTab(id);
+    if (window.innerWidth <= 768) setIsMobileMenuOpen(false);
+  };
 
-      {/* الشريط الجانبي */}
-      <aside className={`sidebar ${isSidebarOpen ? 'open' : 'closed'}`}>
+  const currentDistributedTotal = boxQuantities.reduce((sum, q) => sum + q, 0);
+
+  return (
+    <div className={`warehouse-page ${darkMode ? 'dark-mode' : ''} ${isSidebarCollapsed ? 'sidebar-collapsed' : ''} ${isMobileMenuOpen ? 'mobile-menu-open' : ''}`}>
+      <header className="warehouse-header">
+        <div className="header-right">
+          <button className="mobile-menu-toggle" onClick={() => setIsMobileMenuOpen(true)} aria-label="فتح القائمة">
+            <IconMenu />
+          </button>
+          <span className="header-badge">لوحة عمليات المستودع</span>
+        </div>
+
+        <div className="user-info">
+          <button className="theme-toggle" onClick={() => setDarkMode(!darkMode)} title="تبديل المظهر">
+            {darkMode ? <IconSun /> : <IconMoon />}
+          </button>
+          <div className="user-badge">
+            <span>{user?.name}</span>
+            <span className="user-team-tag">{user?.team === 'warehouse' ? 'مستودع' : 'غير محدد'}</span>
+          </div>
+          <LogoutButton />
+        </div>
+      </header>
+
+      {isMobileMenuOpen && <div className="mobile-overlay" onClick={() => setIsMobileMenuOpen(false)} />}
+
+      <aside className="warehouse-sidebar">
         <div className="sidebar-header">
-          {isSidebarOpen && <h2>Stooreify</h2>}
-          <button className="toggle-btn" onClick={() => setIsSidebarOpen(!isSidebarOpen)}>
-            {isSidebarOpen ? '→' : '←'}
+          {!isSidebarCollapsed && <div className="logo">Stooreify</div>}
+          <button
+            className="sidebar-toggle-btn"
+            onClick={toggleSidebar}
+            title={isSidebarCollapsed ? 'توسيع القائمة' : 'طي القائمة'}
+          >
+            {isSidebarCollapsed ? <IconChevronLeft /> : <IconChevronRight />}
           </button>
         </div>
+
         <nav className="sidebar-nav">
-          {menuItems.map(item => (
-            <button 
-              key={item.id} 
-              className={`nav-item ${activeTab === item.id ? 'active' : ''}`}
-              onClick={() => { setActiveTab(item.id); setSelectedLocation(null); }}
-              title={item.label}
-            >
-              <span className="nav-icon">{item.icon}</span>
-              {isSidebarOpen && <span className="nav-label">{item.label}</span>}
-            </button>
-          ))}
+          <ul>
+            {menuItems.map(item => (
+              <li key={item.id}>
+                <button
+                  className={`nav-item ${activeTab === item.id ? 'active' : ''}`}
+                  onClick={() => handleTabSelect(item.id)}
+                  title={isSidebarCollapsed ? item.label : ''}
+                >
+                  <span className="nav-item-main">
+                    <span className="nav-icon">{item.icon}</span>
+                    {!isSidebarCollapsed && <span className="nav-text">{item.label}</span>}
+                  </span>
+                  {!isSidebarCollapsed && <span className="nav-count">{item.count}</span>}
+                </button>
+              </li>
+            ))}
+          </ul>
         </nav>
-        <div className="sidebar-footer">
-          <button className="logout-btn-sidebar" onClick={handleLogout} title="تسجيل الخروج">
-            <span className="nav-icon">🚪</span>
-            {isSidebarOpen && <span>خروج</span>}
-          </button>
-        </div>
       </aside>
 
-      {/* المحتوى الرئيسي */}
-      <main className={`main-content ${isSidebarOpen ? 'sidebar-open' : 'sidebar-closed'}`}>
-        <header className="top-header">
-          <h1>{menuItems.find(m => m.id === activeTab)?.label}</h1>
-          <div className="user-badge">
-            <span>👤</span> {user?.name} {user?.last_name}
-          </div>
-        </header>
-
-        <div className="content-area">
-          {/* ==================== تبويب المخزن المدمج ==================== */}
-          {activeTab === 'warehouse' && (
-            <div className="warehouse-view fade-in">
-              {!selectedLocation ? (
-                <>
-                  {/* شريط التحكم العلوي */}
-                  <div className="control-bar">
-                    <div className="search-box">
-                      <span>🔍</span>
-                      <input 
-                        type="text" 
-                        placeholder="ابحث عن رمز المنطقة (مثال: A1)..." 
-                        value={searchQuery}
-                        onChange={(e) => setSearchQuery(e.target.value)}
-                      />
-                    </div>
-                    <div className="sort-box">
-                      <select value={sortOrder} onChange={(e) => setSortOrder(e.target.value)}>
-                        <option value="az">ترتيب أبجدي (أ-ي)</option>
-                        <option value="za">ترتيب أبجدي عكسي (ي-أ)</option>
-                        <option value="fill-asc">الأقل امتلاءً أولاً</option>
-                        <option value="fill-desc">الأكثر امتلاءً أولاً</option>
-                      </select>
-                    </div>
-                  </div>
-
-                  {/* جدول المناطق */}
-                  <div className="table-responsive">
-                    <table className="modern-table interactive-table">
-                      <thead>
-                        <tr>
-                          <th>رمز المنطقة</th>
-                          <th>إجمالي الخانات</th>
-                          <th>الخانات المتاحة</th>
-                          <th>معدل الامتلاء</th>
-                          <th>إجراءات</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {getFilteredAndSortedLocations().map(loc => {
-                          const fillRate = Math.round(((loc.total_slots - loc.available_slots) / loc.total_slots) * 100);
-                          return (
-                            <React.Fragment key={loc.id}>
-                              <tr className="location-row" onClick={() => fetchLocationProducts(loc.zone)}>
-                                <td className="font-medium zone-code">{loc.zone}</td>
-                                <td>{loc.total_slots}</td>
-                                <td>{loc.available_slots}</td>
-                                <td>
-                                  <div className="progress-bar-container">
-                                    <div className={`progress-bar ${fillRate > 80 ? 'danger' : fillRate > 50 ? 'warning' : 'success'}`} style={{ width: `${fillRate}%` }}></div>
-                                    <span className="progress-text">{fillRate}%</span>
-                                  </div>
-                                </td>
-                                <td>
-                                  <button className="action-btn" onClick={(e) => { e.stopPropagation(); setAddSlotsModal(loc.zone); }}>
-                                    + إضافة خانات
-                                  </button>
-                                </td>
-                              </tr>
-                            </React.Fragment>
-                          );
-                        })}
-                      </tbody>
-                    </table>
-                    {getFilteredAndSortedLocations().length === 0 && (
-                      <div className="empty-state"><span>📭</span><p>لا توجد مناطق مطابقة للبحث.</p></div>
-                    )}
-                  </div>
-                </>
-              ) : (
-                // عرض المنتجات داخل المنطقة المحددة
-                <div className="location-details-view fade-in">
-                  <button className="back-btn" onClick={() => setSelectedLocation(null)}>→ العودة إلى قائمة المناطق</button>
-                  <h2 className="details-title">📦 المنتجات المخزنة في المنطقة: <span className="highlight">{selectedLocation}</span></h2>
-                  
-                  <div className="table-responsive">
-                    <table className="modern-table">
-                      <thead>
-                        <tr>
-                          <th>معرف المنتج</th>
-                          <th>اسم المنتج</th>
-                          <th>الكمية</th>
-                          <th>اسم المتجر</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {locationProducts.map(p => (
-                          <tr key={p.id}>
-                            <td><span className="mono-text">#{p.id}</span></td>
-                            <td className="font-medium">{p.name}</td>
-                            <td><span className="quantity-badge">{p.quantity}</span></td>
-                            <td>{p.store_name}</td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                </div>
-              )}
-            </div>
-          )}
-
-          {/* ==================== تبويب المنتجات القادمة ==================== */}
-          {activeTab === 'incoming' && (
-            <div className="content-card fade-in">
-              <div className="table-responsive">
-                <table className="modern-table">
-                  <thead><tr><th>المعرف</th><th>المنتج</th><th>الكمية</th><th>النوع</th><th>المتجر</th></tr></thead>
-                  <tbody>
-                    {incomingProducts.length === 0 ? <tr><td colSpan="5" className="empty-cell">لا توجد منتجات قادمة</td></tr> :
-                      incomingProducts.map(p => (
-                        <tr key={p.id}>
-                          <td><span className="mono-text">#{p.id}</span></td>
-                          <td className="font-medium">{p.name}</td>
-                          <td><span className="quantity-badge">{p.quantity}</span></td>
-                          <td>{p.type || 'غير محدد'}</td>
-                          <td>{p.store_name}</td>
-                        </tr>
-                      ))
-                    }
-                  </tbody>
-                </table>
+      <main className="warehouse-main-content">
+        {activeTab === 'الطلبات المرتجعة' && (
+          <div className="section">
+            <div className="section-header">
+              <div>
+                <h2>الطلبات المرتجعة</h2>
+                <p className="section-subtitle">فحص المنتجات المرتجعة وتحديد إمكانية إعادتها للمخزون</p>
+              </div>
+              <div className="count-pill">
+                الطلبات المرتجعة: <span>{returnRequests.length}</span>
               </div>
             </div>
-          )}
 
-          {/* ==================== تبويب أسعار التوصيل ==================== */}
-          {activeTab === 'delivery' && (
-            <div className="content-card fade-in">
-              <div className="control-bar single-action">
-                <h3>تعديل أسعار التوصيل لجميع الولايات</h3>
-                <button className="btn-primary" onClick={handleUpdateDeliveryRates} disabled={loading}>
-                  {loading ? 'جارٍ الحفظ...' : '💾 حفظ جميع التغييرات'}
-                </button>
-              </div>
-              <div className="table-responsive scrollable-table">
-                <table className="modern-table editable-table">
-                  <thead><tr><th>الولاية</th><th>سعر المكتب (دج)</th><th>سعر المنزل (دج)</th></tr></thead>
-                  <tbody>
-                    {deliveryRates.map((rate, index) => (
-                      <tr key={index}>
-                        <td className="font-medium">{rate.wilaya}</td>
+            <div className="table-container">
+              <table className="table">
+                <thead>
+                  <tr>
+                    <th>ID الطلب</th>
+                    <th>اسم المنتج</th>
+                    <th>الكمية</th>
+                    <th>اسم المتجر</th>
+                    <th>سبب الإرجاع</th>
+                    <th>الإجراءات</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {returnRequests.length === 0 ? (
+                    <tr>
+                      <td colSpan="6" className="no-data">لا توجد طلبات مرتجعة</td>
+                    </tr>
+                  ) : (
+                    returnRequests.map(order => (
+                      <tr key={order.orderId}>
+                        <td><span className="id-badge">#{order.orderId}</span></td>
+                        <td><strong>{order.productName}</strong></td>
+                        <td><span className="qty-badge">{order.quantity}</span></td>
+                        <td>{order.storeName}</td>
+                        <td><span className="reason-badge">{order.returnReason || 'غير محدد'}</span></td>
                         <td>
-                          <input type="number" className="table-input" value={rate.office_price} onChange={(e) => handleRateChange(index, 'office_price', e.target.value)} min="0" />
-                        </td>
-                        <td>
-                          <input type="number" className="table-input" value={rate.home_price} onChange={(e) => handleRateChange(index, 'home_price', e.target.value)} min="0" />
+                          <button className="action-btn inspect" onClick={() => openInspectionModal(order)}>
+                            <IconInspect />
+                            <span>فحص المنتج</span>
+                          </button>
                         </td>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          )}
-
-          {/* ==================== تبويب فريق التغليف ==================== */}
-          {activeTab === 'team' && (
-            <div className="content-card fade-in">
-              <div className="team-grid">
-                {packagingTeam.length === 0 ? <p className="empty-state">لا يوجد أعضاء في الفريق.</p> :
-                  packagingTeam.map(emp => (
-                    <div key={emp.id} className="team-card">
-                      <div className="team-avatar">{emp.name.charAt(0)}</div>
-                      <div className="team-info">
-                        <h4>{emp.name} {emp.last_name}</h4>
-                        <p className="team-role">فريق التغليف</p>
-                        <div className="team-contact"><span>📞 {emp.phone}</span><span>✉️ {emp.email}</span></div>
-                      </div>
-                    </div>
-                  ))
-                }
-              </div>
-            </div>
-          )}
-        </div>
-      </main>
-
-      {/* نافذة منبثقة لإضافة الخانات */}
-      {addSlotsModal && (
-        <div className="modal-overlay" onClick={() => setAddSlotsModal(null)}>
-          <div className="modal-content" onClick={(e) => e.stopPropagation()}>
-            <h3>إضافة خانات جديدة</h3>
-            <p>المنطقة: <strong>{addSlotsModal}</strong></p>
-            <div className="form-group">
-              <label>عدد الخانات المراد إضافتها:</label>
-              <input 
-                type="number" 
-                min="1" 
-                value={slotsToAdd} 
-                onChange={(e) => setSlotsToAdd(e.target.value)} 
-                autoFocus
-              />
-            </div>
-            <div className="modal-actions">
-              <button className="btn-secondary" onClick={() => setAddSlotsModal(null)}>إلغاء</button>
-              <button className="btn-primary" onClick={handleAddSlots} disabled={loading}>تأكيد الإضافة</button>
+                    ))
+                  )}
+                </tbody>
+              </table>
             </div>
           </div>
-        </div>
-      )}
+        )}
+
+        {activeTab === 'المنتجات القادمة' && (
+          <div className="incoming-section">
+            <div className="section-header">
+              <div>
+                <h2>المنتجات القادمة</h2>
+                <p className="section-subtitle">توزيع المنتجات المستلمة على الصناديق وتسكينها في المستودع</p>
+              </div>
+              <div className="count-pill">
+                بانتظار التخزين: <span>{incomingProducts.length}</span>
+              </div>
+            </div>
+
+            <div className="incoming-table-container">
+              <table className="incoming-table">
+                <thead>
+                  <tr>
+                    <th>ID عملية التخزين</th>
+                    <th>اسم المنتج</th>
+                    <th>الكمية</th>
+                    <th>النوع</th>
+                    <th>فعل</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {incomingProducts.length === 0 ? (
+                    <tr>
+                      <td colSpan="5" className="no-data">
+                        لا توجد منتجات قادمة حاليًا.
+                      </td>
+                    </tr>
+                  ) : (
+                    incomingProducts.map((product) => (
+                      <tr key={product.id}>
+                        <td><span className="id-badge">#{product.id}</span></td>
+                        <td><strong>{product.productName}</strong></td>
+                        <td><span className="qty-badge">{product.quantity}</span></td>
+                        <td><span className="type-badge">{product.type}</span></td>
+                        <td>
+                          <button className="action-btn confirm" onClick={() => handleConfirmClick(product)}>
+                            <IconCheck />
+                            <span>تأكيد التخزين</span>
+                          </button>
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
+
+        {/* نافذة التخزين */}
+        {showStorageModal && selectedProduct && (
+          <div className="modal-overlay" onClick={() => setShowStorageModal(false)}>
+            <div className="modal-content" onClick={e => e.stopPropagation()}>
+              <div className="modal-header">
+                <h3>توزيع المنتج على الصناديق</h3>
+                <button className="modal-close-x" onClick={() => setShowStorageModal(false)}>×</button>
+              </div>
+
+              <div className="modal-body">
+                <div className="summary-card">
+                  <p><strong>المنتج:</strong> <span>{selectedProduct.productName}</span></p>
+                  <p><strong>الكمية الإجمالية:</strong> <span>{selectedProduct.quantity}</span></p>
+                </div>
+
+                <div
+                  className={`distribution-meter ${
+                    currentDistributedTotal === selectedProduct.quantity
+                      ? 'matched'
+                      : currentDistributedTotal > selectedProduct.quantity
+                      ? 'exceeded'
+                      : ''
+                  }`}
+                >
+                  <span>الموزّع حالياً: {currentDistributedTotal} / {selectedProduct.quantity}</span>
+                  <span>
+                    {currentDistributedTotal === selectedProduct.quantity
+                      ? 'مكتمل'
+                      : currentDistributedTotal > selectedProduct.quantity
+                      ? `زيادة: ${currentDistributedTotal - selectedProduct.quantity}`
+                      : `المتبقي: ${selectedProduct.quantity - currentDistributedTotal}`}
+                  </span>
+                </div>
+
+                <div className="boxes-input">
+                  {boxQuantities.map((quantity, index) => (
+                    <div key={index} className="box-row">
+                      <label>الصندوق {index + 1}:</label>
+                      <input
+                        type="number"
+                        min="0"
+                        value={quantity}
+                        onChange={(e) => updateBoxQuantity(index, e.target.value)}
+                      />
+                    </div>
+                  ))}
+                  <button className="add-box-btn" onClick={addBox}>
+                    <IconPlus />
+                    <span>إضافة صندوق</span>
+                  </button>
+                </div>
+              </div>
+
+              <div className="modal-actions">
+                <button className="cancel-btn" onClick={() => setShowStorageModal(false)}>إلغاء</button>
+                <button className="save-btn" onClick={handleSaveDistribution}>حفظ التوزيع</button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* عرض تفاصيل الصناديق بعد التخزين */}
+        {showBoxDetails.length > 0 && (
+          <div className="modal-overlay" onClick={handleFinishBoxDetails}>
+            <div className="modal-content" onClick={e => e.stopPropagation()} style={{ maxWidth: '600px' }}>
+              <div className="modal-header">
+                <h3>تفاصيل الصناديق بعد التخزين</h3>
+                <button className="modal-close-x" onClick={handleFinishBoxDetails}>×</button>
+              </div>
+
+              <div className="modal-body">
+                <div className="stored-table-wrapper">
+                  <table className="stored-table">
+                    <thead>
+                      <tr>
+                        <th>ID الصندوق</th>
+                        <th>الكمية</th>
+                        <th>المنطقة</th>
+                        <th>مكان التخزين</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {showBoxDetails.map((box, idx) => (
+                        <tr key={idx}>
+                          <td><span className="id-badge">#{box.boxId}</span></td>
+                          <td><span className="qty-badge">{box.quantity}</span></td>
+                          <td><strong>{box.zone}</strong></td>
+                          <td><span className="location-badge">{box.slot_number}</span></td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              <div className="modal-actions">
+                <button className="finish-btn" onClick={handleFinishBoxDetails}>إنهاء</button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* نافذة فحص الإرجاع */}
+        {showInspectionModal && selectedReturn && (
+          <div className="modal-overlay" onClick={() => setShowInspectionModal(false)}>
+            <div className="modal-content" onClick={e => e.stopPropagation()}>
+              <div className="modal-header">
+                <h3>فحص المنتج — الطلب #{selectedReturn.orderId}</h3>
+                <button className="modal-close-x" onClick={() => setShowInspectionModal(false)}>×</button>
+              </div>
+
+              <div className="modal-body">
+                <div className="summary-card">
+                  <p><strong>المنتج:</strong> <span>{selectedReturn.productName}</span></p>
+                  <p><strong>الكمية:</strong> <span>{selectedReturn.quantity}</span></p>
+                </div>
+
+                {!inspectionForm.status ? (
+                  <div className="inspection-options">
+                    <div className="option-group">
+                      <label>حالة المنتج:</label>
+                      <div className="choice-grid">
+                        <button
+                          className="choice-btn good"
+                          onClick={() => setInspectionForm(prev => ({ ...prev, status: 'good' }))}
+                        >
+                          <span>سليم</span>
+                        </button>
+                        <button
+                          className="choice-btn damaged"
+                          onClick={() => setInspectionForm(prev => ({ ...prev, status: 'damaged' }))}
+                        >
+                          <span>تالف</span>
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                ) : inspectionForm.status === 'good' && !inspectionForm.restockDecision ? (
+                  <div className="restock-options">
+                    <span className="step-label">وجهة إعادة التخزين:</span>
+                    <div className="choice-grid">
+                      <button
+                        className="choice-btn restock"
+                        onClick={() => setInspectionForm(prev => ({ ...prev, restockDecision: 'original' }))}
+                      >
+                        <span>الصندوق الأصلي</span>
+                      </button>
+                      <button
+                        className="choice-btn restock"
+                        onClick={() => setInspectionForm(prev => ({ ...prev, restockDecision: 'new' }))}
+                      >
+                        <span>صندوق جديد</span>
+                      </button>
+                    </div>
+                  </div>
+                ) : inspectionForm.restockDecision === 'new' ? (
+                  <div className="new-boxes-section">
+                    <label className="step-label">أدخل كميات الصناديق الجديدة (المجموع = {selectedReturn.quantity}):</label>
+                    <div className="boxes-input">
+                      {inspectionForm.newBoxes.map((box, index) => (
+                        <div key={index} className="box-row">
+                          <label>صندوق {index + 1}:</label>
+                          <input
+                            type="number"
+                            min="1"
+                            value={box.quantity}
+                            onChange={(e) => updateNewBoxQuantity(index, e.target.value)}
+                          />
+                          <button type="button" className="remove-box-btn" onClick={() => removeNewBox(index)}>حذف</button>
+                        </div>
+                      ))}
+                      <button className="add-box-btn" onClick={addNewBox}>
+                        <IconPlus />
+                        <span>إضافة صندوق</span>
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="decision-banner">
+                    {inspectionForm.status === 'damaged'
+                      ? 'تم تحديد حالة المنتج: تالف — جاهز لتأكيد الفحص.'
+                      : 'تم اختيار: إعادة التخزين في الصندوق الأصلي — جاهز لتأكيد الفحص.'}
+                  </div>
+                )}
+              </div>
+
+              <div className="modal-actions">
+                <button className="cancel-btn" onClick={() => setShowInspectionModal(false)}>إغلاق</button>
+                {inspectionForm.restockDecision === 'new' && (
+                  <button className="confirm-inspect-btn" onClick={handleInspectionSubmit}>تأكيد</button>
+                )}
+                {inspectionForm.status && !(inspectionForm.status === 'good' && !inspectionForm.restockDecision) && inspectionForm.restockDecision !== 'new' && (
+                  <button className="confirm-inspect-btn" onClick={handleInspectionSubmit}>تأكيد الفحص</button>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
+      </main>
     </div>
   );
 };
 
-export default WarehouseManager;
+export default Warehouse;
