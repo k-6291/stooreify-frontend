@@ -1,469 +1,899 @@
+/* ==================== Variables & Layout ==================== */
 .office-page {
-  font-family: "IBM Plex Sans Arabic", sans-serif;
-  background-color: #FAFAFA;
+  --primary: #FF6B00;
+  --primary-dark: #E55A00;
+  --primary-soft: rgba(255, 107, 0, 0.1);
+  --bg-light: #F8F9FA;
+  --bg-dark: #121212;
+  --surface-light: #FFFFFF;
+  --surface-dark: #1E1E1E;
+  --text-light: #1F2937;
+  --text-dark: #E5E7EB;
+  --text-muted-light: #6B7280;
+  --text-muted-dark: #9CA3AF;
+  --border-light: #E5E7EB;
+  --border-dark: #374151;
+  --sidebar-width: 260px;
+  --sidebar-collapsed-width: 72px;
+  --header-height: 70px;
+  --radius: 12px;
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.05);
+  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.08);
+
+  font-family: 'IBM Plex Sans Arabic', sans-serif;
+  background-color: var(--bg-light);
+  color: var(--text-light);
   min-height: 100vh;
-  display: flex;
   direction: rtl;
+  padding-top: var(--header-height);
+  padding-right: var(--sidebar-width);
+  transition: padding-right 0.3s ease, background-color 0.3s ease, color 0.3s ease;
 }
 
-/* الهيدر العلوي */
-.office-header {
+.office-page.sidebar-collapsed {
+  padding-right: var(--sidebar-collapsed-width);
+}
+
+/* ==================== Header ==================== */
+.office-page .office-header {
   position: fixed;
   top: 0;
   left: 0;
-  right: 0;
-  height: 60px;
-  background-color: white;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+  right: var(--sidebar-width);
+  height: var(--header-height);
+  background: rgba(255, 255, 255, 0.85);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--border-light);
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 0 20px;
-  z-index: 100;
+  padding: 0 24px;
+  z-index: 1000;
+  transition: right 0.3s ease, background-color 0.3s ease, border-color 0.3s ease;
 }
 
-.logo {
-  font-size: 24px;
-  font-weight: bold;
-  color: #FF6B00;
+.office-page.sidebar-collapsed .office-header {
+  right: var(--sidebar-collapsed-width);
 }
 
-.user-info {
-  color: #333;
-  font-size: 16px;
+.office-page .header-right {
+  display: flex;
+  align-items: center;
+  gap: 14px;
 }
 
-/* القائمة الجانبية */
-.office-sidebar {
+.office-page .header-badge {
+  background: var(--primary-soft);
+  color: var(--primary);
+  font-size: 13px;
+  font-weight: 700;
+  padding: 6px 12px;
+  border-radius: 20px;
+}
+
+.office-page .mobile-menu-toggle {
+  display: none;
+  background: transparent;
+  border: none;
+  color: var(--text-light);
+  cursor: pointer;
+  padding: 8px;
+  border-radius: 8px;
+}
+
+.office-page .user-info {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--text-light);
+  font-size: 14px;
+}
+
+.office-page .user-badge {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--bg-light);
+  border: 1px solid var(--border-light);
+  padding: 6px 14px;
+  border-radius: 999px;
+  font-weight: 600;
+}
+
+.office-page .user-team-tag {
+  color: var(--primary);
+  font-size: 12px;
+  background: var(--primary-soft);
+  padding: 2px 8px;
+  border-radius: 12px;
+}
+
+.office-page .theme-toggle {
+  background: transparent;
+  border: 1px solid var(--border-light);
+  color: var(--text-muted-light);
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.office-page .theme-toggle:hover {
+  background: var(--bg-light);
+  color: var(--primary);
+  border-color: var(--primary);
+}
+
+/* ==================== Sidebar ==================== */
+.office-page .office-sidebar {
   position: fixed;
-  top: 60px;
-  left: 0;
+  top: 0;
+  right: 0;
+  left: auto;
   bottom: 0;
-  width: 250px;
-  background-color: #333;
+  width: var(--sidebar-width);
+  background: var(--surface-light);
+  border-left: 1px solid var(--border-light);
   display: flex;
   flex-direction: column;
-  z-index: 90;
+  z-index: 1005;
+  transition: width 0.3s ease, transform 0.3s ease, background-color 0.3s ease, border-color 0.3s ease;
 }
 
-.sidebar-nav {
+.office-page.sidebar-collapsed .office-sidebar {
+  width: var(--sidebar-collapsed-width);
+}
+
+.office-page .sidebar-header {
+  height: var(--header-height);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 16px;
+  border-bottom: 1px solid var(--border-light);
+  flex-shrink: 0;
+}
+
+.office-page.sidebar-collapsed .sidebar-header {
+  justify-content: center;
+  padding: 0;
+}
+
+.office-page .logo {
+  font-size: 1.35rem;
+  font-weight: 800;
+  color: var(--primary);
+  letter-spacing: -0.5px;
+  white-space: nowrap;
+}
+
+.office-page .sidebar-toggle-btn {
+  background: var(--primary);
+  border: none;
+  color: #FFFFFF;
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  flex-shrink: 0;
+  box-shadow: 0 2px 8px rgba(255, 107, 0, 0.3);
+}
+
+.office-page .sidebar-toggle-btn:hover {
+  background: var(--primary-dark);
+  transform: scale(1.05);
+}
+
+.office-page .sidebar-nav {
   flex: 1;
-  padding: 20px 0;
+  padding: 16px 12px;
+  overflow-y: auto;
 }
 
-.sidebar-nav ul {
+.office-page .sidebar-nav ul {
   list-style: none;
   padding: 0;
   margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
 }
 
-.nav-item {
+.office-page .nav-item {
   width: 100%;
-  background: none;
+  background: transparent;
   border: none;
-  padding: 15px 20px;
+  padding: 12px 14px;
   text-align: right;
-  color: white;
-  font-size: 16px;
+  color: var(--text-muted-light);
+  font-size: 15px;
+  font-family: inherit;
+  font-weight: 500;
   cursor: pointer;
   display: flex;
   align-items: center;
-  transition: background-color 0.3s;
-}
-
-.nav-item:hover {
-  background-color: rgba(255, 107, 0, 0.3);
-}
-
-.nav-item.active {
-  background-color: #FF6B00;
-}
-
-/* المحتوى الرئيسي */
-.office-main-content {
-  flex: 1;
-  margin-top: 60px;
-  margin-left: 250px;
-  padding: 30px;
-}
-
-.office-main-content h2 {
-  color: #333;
-  font-size: 28px;
-  margin-bottom: 30px;
-  text-align: right;
-}
-
-/* جداول العمليات */
-.delivery-table-container,
-.withdrawal-table-container {
-  overflow-x: auto;
-  background-color: white;
-  border-radius: 12px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
-  padding: 20px;
-}
-
-.delivery-table,
-.withdrawal-table {
-  width: 100%;
-  border-collapse: collapse;
-}
-
-.delivery-table th,
-.delivery-table td,
-.withdrawal-table th,
-.withdrawal-table td {
-  padding: 15px;
-  text-align: right;
-  border-bottom: 1px solid #eee;
-}
-
-.delivery-table th,
-.withdrawal-table th {
-  background-color: #f8f9fa;
-  color: #333;
-  font-weight: bold;
-  text-align: center;
-  font-size: 16px;
-}
-
-.delivery-table tbody tr:hover,
-.withdrawal-table tbody tr:hover {
-  background-color: #fafafa;
-}
-
-/* أزرار الإجراءات */
-.details-btn,
-.confirm-btn,
-.withdraw-btn {
-  padding: 6px 12px;
-  border: none;
-  border-radius: 6px;
-  cursor: pointer;
-  font-size: 14px;
-  transition: background-color 0.3s;
-  font-weight: bold;
-}
-
-.details-btn {
-  background-color: #17a2b8;
-  color: white;
-}
-
-.details-btn:hover {
-  background-color: #138496;
-}
-
-.confirm-btn,
-.withdraw-btn {
-  background-color: #FF6B00;
-  color: white;
-}
-
-.confirm-btn:hover,
-.withdraw-btn:hover {
-  background-color: #e55e00;
-}
-
-/* النماذج المنبثقة */
-.modal-overlay {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background-color: rgba(0, 0, 0, 0.5);
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  z-index: 1000;
-  direction: rtl;
-}
-
-.modal {
-  background-color: white;
-  border-radius: 12px;
-  width: 90%;
-  max-width: 500px;
-  max-height: 90vh;
-  overflow-y: auto;
-  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
-}
-
-.modal-header {
-  display: flex;
   justify-content: space-between;
+  border-radius: 10px;
+  transition: all 0.2s ease;
+  white-space: nowrap;
+}
+
+.office-page .nav-item-main {
+  display: flex;
   align-items: center;
-  padding: 20px;
-  border-bottom: 1px solid #eee;
+  gap: 12px;
 }
 
-.modal-header h3 {
-  color: #333;
-  margin: 0;
-  font-size: 22px;
-}
-
-.close-btn {
-  background: none;
-  border: none;
-  font-size: 28px;
-  cursor: pointer;
-  color: #999;
-  padding: 0;
-  width: 30px;
-  height: 30px;
+.office-page .nav-icon {
   display: flex;
   align-items: center;
   justify-content: center;
+  width: 22px;
+  flex-shrink: 0;
 }
 
-.close-btn:hover {
-  color: #333;
+.office-page .nav-count {
+  font-size: 12px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--bg-light);
+  color: var(--text-muted-light);
 }
 
-/* تفاصيل عملية الجلب */
-.details-modal .delivery-details {
-  padding: 20px;
+.office-page .nav-item:hover {
+  background: var(--primary-soft);
+  color: var(--primary);
 }
 
-.detail-row {
+.office-page .nav-item.active {
+  background: var(--primary);
+  color: #FFFFFF;
+  font-weight: 600;
+  box-shadow: 0 4px 12px rgba(255, 107, 0, 0.25);
+}
+
+.office-page .nav-item.active .nav-count {
+  background: rgba(255, 255, 255, 0.2);
+  color: #FFFFFF;
+}
+
+.office-page.sidebar-collapsed .nav-text,
+.office-page.sidebar-collapsed .nav-count,
+.office-page.sidebar-collapsed .logo {
+  display: none;
+}
+
+.office-page.sidebar-collapsed .nav-item {
+  justify-content: center;
+  padding: 12px 0;
+}
+
+/* ==================== Main Content ==================== */
+.office-page .office-main-content {
+  padding: 24px 28px 40px;
+  min-height: calc(100vh - var(--header-height));
+}
+
+.office-page .section-header {
   display: flex;
-  margin-bottom: 15px;
-  padding: 10px 0;
-  border-bottom: 1px solid #f0f0f0;
-}
-
-.detail-label {
-  flex: 1;
-  font-weight: bold;
-  color: #333;
-}
-
-.detail-value {
-  flex: 2;
-  color: #666;
-}
-
-/* نموذج السحب */
-.withdraw-form {
-  padding: 20px;
-}
-
-.form-group {
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
   margin-bottom: 20px;
 }
 
-.form-group label {
-  display: block;
-  margin-bottom: 8px;
-  color: #333;
-  font-weight: bold;
+.office-page .section-header h2 {
+  color: var(--text-light);
+  font-size: 26px;
+  font-weight: 700;
+  margin: 0 0 4px 0;
 }
 
-.form-group input {
-  width: 100%;
-  border: 1px solid #DDD;
-  padding: 12px;
-  border-radius: 6px;
-  font-size: 16px;
-  box-sizing: border-box;
+.office-page .section-subtitle {
+  color: var(--text-muted-light);
+  font-size: 14px;
+  margin: 0;
 }
 
-.form-group input:focus {
-  outline: none;
-  border-color: #FF6B00;
+.office-page .count-pill {
+  background: var(--surface-light);
+  border: 1px solid var(--border-light);
+  color: var(--text-light);
+  padding: 8px 16px;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 600;
+  box-shadow: var(--shadow-sm);
 }
 
-.modal-actions {
+.office-page .count-pill span {
+  color: var(--primary);
+  font-weight: 800;
+}
+
+/* ==================== Alerts & Loading ==================== */
+.office-page .error-banner {
+  background: rgba(239, 68, 68, 0.1);
+  border: 1px solid rgba(239, 68, 68, 0.3);
+  color: #DC2626;
+  padding: 12px 16px;
+  border-radius: 10px;
+  margin-bottom: 20px;
   display: flex;
-  gap: 15px;
-  justify-content: flex-end;
-  margin-top: 30px;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+  font-weight: 600;
 }
 
-.cancel-btn,
-.submit-btn {
-  padding: 12px 20px;
+.office-page .loading-box {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 28px;
+  color: var(--text-muted-light);
+  font-size: 15px;
+}
+
+.office-page .spinner {
+  width: 24px;
+  height: 24px;
+  border: 3px solid rgba(255, 107, 0, 0.15);
+  border-top-color: var(--primary);
+  border-radius: 50%;
+  animation: officeSpin 0.8s linear infinite;
+}
+
+@keyframes officeSpin {
+  to { transform: rotate(360deg); }
+}
+
+/* ==================== Tables ==================== */
+.office-page .delivery-table-container,
+.office-page .withdrawal-table-container {
+  overflow-x: auto;
+  background-color: var(--surface-light);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-sm);
+  border: 1px solid var(--border-light);
+}
+
+.office-page .delivery-table,
+.office-page .withdrawal-table {
+  width: 100%;
+  border-collapse: collapse;
+  white-space: nowrap;
+}
+
+.office-page .delivery-table th,
+.office-page .withdrawal-table th {
+  background-color: #F9FAFB;
+  color: var(--text-muted-light);
+  font-weight: 700;
+  text-align: right;
+  font-size: 13px;
+  padding: 15px 18px;
+  border-bottom: 1px solid var(--border-light);
+}
+
+.office-page .delivery-table td,
+.office-page .withdrawal-table td {
+  padding: 16px 18px;
+  text-align: right;
+  font-size: 14px;
+  color: var(--text-light);
+  border-bottom: 1px solid var(--border-light);
+  vertical-align: middle;
+}
+
+.office-page .delivery-table tbody tr:last-child td,
+.office-page .withdrawal-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.office-page .delivery-table tbody tr,
+.office-page .withdrawal-table tbody tr {
+  transition: background-color 0.15s ease;
+}
+
+.office-page .delivery-table tbody tr:hover,
+.office-page .withdrawal-table tbody tr:hover {
+  background-color: rgba(255, 107, 0, 0.03);
+}
+
+.office-page .id-badge {
+  display: inline-block;
+  font-family: monospace;
+  font-size: 13px;
+  font-weight: 700;
+  background: var(--bg-light);
+  color: var(--text-light);
+  border: 1px solid var(--border-light);
+  padding: 4px 10px;
+  border-radius: 6px;
+}
+
+.office-page .qty-badge {
+  display: inline-block;
+  background: rgba(59, 130, 246, 0.1);
+  color: #2563EB;
+  font-weight: 700;
+  font-size: 13px;
+  padding: 4px 12px;
+  border-radius: 20px;
+}
+
+.office-page .amount-badge {
+  display: inline-block;
+  background: rgba(16, 185, 129, 0.12);
+  color: #059669;
+  font-weight: 800;
+  font-size: 14px;
+  padding: 4px 12px;
+  border-radius: 20px;
+}
+
+.office-page .empty-state-cell {
+  text-align: center !important;
+  padding: 48px 20px !important;
+  color: var(--text-muted-light) !important;
+  font-size: 15px;
+}
+
+/* ==================== Action Buttons ==================== */
+.office-page .details-btn,
+.office-page .confirm-btn,
+.office-page .withdraw-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px 14px;
   border: none;
   border-radius: 8px;
   cursor: pointer;
-  font-size: 16px;
-  font-weight: bold;
-  transition: background-color 0.3s;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  transition: all 0.2s ease;
 }
 
-.cancel-btn {
-  background-color: #6c757d;
-  color: white;
+.office-page .details-btn {
+  background-color: rgba(14, 165, 233, 0.1);
+  color: #0284C7;
+  border: 1px solid rgba(14, 165, 233, 0.25);
 }
 
-.cancel-btn:hover {
-  background-color: #5a6268;
+.office-page .details-btn:hover {
+  background-color: #0284C7;
+  color: #FFFFFF;
 }
 
-.submit-btn {
-  background-color: #FF6B00;
-  color: white;
+.office-page .confirm-btn,
+.office-page .withdraw-btn {
+  background-color: var(--primary);
+  color: #FFFFFF;
+  box-shadow: 0 2px 6px rgba(255, 107, 0, 0.25);
 }
 
-.submit-btn:hover {
-  background-color: #e55e00;
+.office-page .confirm-btn:hover:not(:disabled),
+.office-page .withdraw-btn:hover:not(:disabled) {
+  background-color: var(--primary-dark);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 10px rgba(255, 107, 0, 0.35);
 }
 
-/* رسالة النجاح */
-.success-message {
+.office-page .confirm-btn:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+/* ==================== Modals ==================== */
+.office-page .modal-overlay {
   position: fixed;
-  top: 20px;
-  left: 50%;
-  transform: translateX(50%);
-  background-color: #28a745;
-  color: white;
-  padding: 15px 25px;
-  border-radius: 8px;
-  font-size: 16px;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
-  z-index: 1000;
-  animation: slideDown 0.3s ease-out;
+  inset: 0;
+  background-color: rgba(15, 23, 42, 0.55);
+  backdrop-filter: blur(4px);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 16px;
+  z-index: 1100;
+  direction: rtl;
+  animation: officeFadeIn 0.2s ease-out;
 }
 
-@keyframes slideDown {
+.office-page .modal {
+  background-color: var(--surface-light);
+  border: 1px solid var(--border-light);
+  border-radius: 16px;
+  width: 100%;
+  max-width: 480px;
+  max-height: 90vh;
+  overflow-y: auto;
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.2);
+  animation: officeScaleUp 0.2s ease-out;
+}
+
+@keyframes officeFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes officeScaleUp {
+  from { opacity: 0; transform: scale(0.96) translateY(8px); }
+  to { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+.office-page .modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 18px 24px;
+  border-bottom: 1px solid var(--border-light);
+}
+
+.office-page .modal-header h3 {
+  color: var(--text-light);
+  margin: 0;
+  font-size: 19px;
+  font-weight: 700;
+}
+
+.office-page .close-btn {
+  background: var(--bg-light);
+  border: none;
+  font-size: 20px;
+  cursor: pointer;
+  color: var(--text-muted-light);
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s ease;
+}
+
+.office-page .close-btn:hover {
+  background: rgba(239, 68, 68, 0.1);
+  color: #EF4444;
+}
+
+.office-page .confirm-product-content,
+.office-page .withdraw-form {
+  padding: 22px 24px;
+}
+
+.office-page .product-summary-box {
+  background: var(--bg-light);
+  border: 1px solid var(--border-light);
+  border-radius: 10px;
+  padding: 14px 16px;
+  margin-bottom: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.office-page .product-summary-box p {
+  margin: 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 14px;
+  color: var(--text-light);
+}
+
+.office-page .product-summary-box strong {
+  color: var(--text-muted-light);
+  font-weight: 600;
+}
+
+.office-page .form-group {
+  margin-bottom: 8px;
+}
+
+.office-page .form-group label {
+  display: block;
+  margin-bottom: 8px;
+  color: var(--text-light);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.office-page .form-group input,
+.office-page .form-group select {
+  width: 100%;
+  background: var(--surface-light);
+  color: var(--text-light);
+  border: 1px solid var(--border-light);
+  padding: 12px 14px;
+  border-radius: 10px;
+  font-family: inherit;
+  font-size: 14px;
+  box-sizing: border-box;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.office-page .form-group input:focus,
+.office-page .form-group select:focus {
+  outline: none;
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(255, 107, 0, 0.15);
+}
+
+.office-page .modal-actions {
+  display: flex;
+  gap: 12px;
+  justify-content: flex-end;
+  padding: 16px 24px;
+  border-top: 1px solid var(--border-light);
+  background: var(--bg-light);
+}
+
+.office-page .withdraw-form .modal-actions {
+  margin: 20px -24px -22px;
+}
+
+.office-page .cancel-btn,
+.office-page .submit-btn {
+  padding: 10px 20px;
+  border: none;
+  border-radius: 9px;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  transition: all 0.2s ease;
+}
+
+.office-page .cancel-btn {
+  background-color: var(--surface-light);
+  color: var(--text-muted-light);
+  border: 1px solid var(--border-light);
+}
+
+.office-page .cancel-btn:hover {
+  background-color: #E5E7EB;
+  color: var(--text-light);
+}
+
+.office-page .submit-btn {
+  background-color: var(--primary);
+  color: #FFFFFF;
+  box-shadow: 0 2px 8px rgba(255, 107, 0, 0.25);
+}
+
+.office-page .submit-btn:hover {
+  background-color: var(--primary-dark);
+}
+
+/* ==================== Success Toast ==================== */
+.office-page .success-message {
+  position: fixed;
+  top: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  background-color: #10B981;
+  color: #FFFFFF;
+  padding: 14px 24px;
+  border-radius: 12px;
+  font-size: 14px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  box-shadow: 0 10px 25px rgba(16, 185, 129, 0.35);
+  z-index: 1200;
+  animation: officeSlideDown 0.3s ease-out;
+}
+
+@keyframes officeSlideDown {
   from {
-    top: -50px;
+    top: -40px;
     opacity: 0;
   }
   to {
-    top: 20px;
+    top: 24px;
     opacity: 1;
   }
 }
 
-/* التصميم للجوال */
-@media (max-width: 768px) {
-  .office-sidebar {
-    width: 200px;
-  }
-  
-  .office-main-content {
-    margin-left: 200px;
-    padding: 20px;
-  }
-  
-  .office-main-content h2 {
-    font-size: 24px;
-  }
-  
-  .delivery-table th,
-  .delivery-table td,
-  .withdrawal-table th,
-  .withdrawal-table td {
-    padding: 12px 8px;
-    font-size: 14px;
-  }
-  
-  .details-btn,
-  .confirm-btn,
-  .withdraw-btn {
-    padding: 4px 8px;
-    font-size: 12px;
-  }
-  
-  .modal {
-    width: 95%;
-    margin: 10px;
-  }
-  
-  .modal-header h3 {
-    font-size: 20px;
-  }
-  
-  .detail-row {
-    flex-direction: column;
-    gap: 5px;
-  }
-  
-  .detail-label,
-  .detail-value {
-    flex: none;
-  }
-  
-  .form-group input {
-    padding: 10px;
-    font-size: 14px;
-  }
-  
-  .modal-actions {
-    flex-direction: column;
-  }
-  
-  .cancel-btn,
-  .submit-btn {
-    width: 100%;
-  }
+/* ==================== Dark Mode ==================== */
+.office-page.dark-mode {
+  background-color: var(--bg-dark);
+  color: var(--text-dark);
 }
 
-@media (max-width: 480px) {
-  .office-header {
-    padding: 0 15px;
+.office-page.dark-mode .office-header {
+  background: rgba(30, 30, 30, 0.85);
+  border-bottom-color: var(--border-dark);
+}
+
+.office-page.dark-mode .mobile-menu-toggle,
+.office-page.dark-mode .user-info,
+.office-page.dark-mode .section-header h2 {
+  color: var(--text-dark);
+}
+
+.office-page.dark-mode .user-badge,
+.office-page.dark-mode .count-pill,
+.office-page.dark-mode .id-badge {
+  background: var(--surface-dark);
+  border-color: var(--border-dark);
+  color: var(--text-dark);
+}
+
+.office-page.dark-mode .theme-toggle {
+  border-color: var(--border-dark);
+  color: var(--text-muted-dark);
+}
+
+.office-page.dark-mode .theme-toggle:hover {
+  background: var(--surface-dark);
+  color: var(--primary);
+}
+
+.office-page.dark-mode .office-sidebar {
+  background: var(--surface-dark);
+  border-left-color: rgba(255, 255, 255, 0.1);
+}
+
+.office-page.dark-mode .sidebar-header {
+  border-bottom-color: rgba(255, 255, 255, 0.1);
+}
+
+.office-page.dark-mode .nav-item {
+  color: var(--text-muted-dark);
+}
+
+.office-page.dark-mode .nav-count {
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text-muted-dark);
+}
+
+.office-page.dark-mode .nav-item:hover {
+  background: rgba(255, 107, 0, 0.12);
+  color: #FFFFFF;
+}
+
+.office-page.dark-mode .nav-item.active {
+  background: var(--primary);
+  color: #FFFFFF;
+}
+
+.office-page.dark-mode .delivery-table-container,
+.office-page.dark-mode .withdrawal-table-container,
+.office-page.dark-mode .modal {
+  background-color: var(--surface-dark);
+  border-color: var(--border-dark);
+}
+
+.office-page.dark-mode .delivery-table th,
+.office-page.dark-mode .withdrawal-table th {
+  background-color: rgba(255, 255, 255, 0.03);
+  color: var(--text-muted-dark);
+  border-bottom-color: var(--border-dark);
+}
+
+.office-page.dark-mode .delivery-table td,
+.office-page.dark-mode .withdrawal-table td {
+  color: var(--text-dark);
+  border-bottom-color: var(--border-dark);
+}
+
+.office-page.dark-mode .delivery-table tbody tr:hover,
+.office-page.dark-mode .withdrawal-table tbody tr:hover {
+  background-color: rgba(255, 107, 0, 0.05);
+}
+
+.office-page.dark-mode .modal-header,
+.office-page.dark-mode .modal-actions {
+  border-color: var(--border-dark);
+}
+
+.office-page.dark-mode .modal-actions,
+.office-page.dark-mode .product-summary-box,
+.office-page.dark-mode .close-btn {
+  background: rgba(255, 255, 255, 0.03);
+  border-color: var(--border-dark);
+}
+
+.office-page.dark-mode .modal-header h3,
+.office-page.dark-mode .product-summary-box p,
+.office-page.dark-mode .form-group label {
+  color: var(--text-dark);
+}
+
+.office-page.dark-mode .form-group input,
+.office-page.dark-mode .form-group select {
+  background: var(--bg-dark);
+  border-color: var(--border-dark);
+  color: var(--text-dark);
+}
+
+.office-page.dark-mode .cancel-btn {
+  background: var(--surface-dark);
+  border-color: var(--border-dark);
+  color: var(--text-muted-dark);
+}
+
+/* ==================== Responsive Design ==================== */
+@media (max-width: 768px) {
+  .office-page,
+  .office-page.sidebar-collapsed {
+    padding-right: 0;
   }
-  
-  .logo {
-    font-size: 20px;
+
+  .office-page .office-header,
+  .office-page.sidebar-collapsed .office-header {
+    right: 0;
+    padding: 0 16px;
   }
-  
-  .user-info {
-    font-size: 14px;
+
+  .office-page .mobile-menu-toggle {
+    display: flex;
   }
-  
-  .office-sidebar {
-    width: 60px;
+
+  .office-page .header-badge {
+    display: none;
   }
-  
-  .nav-item {
-    justify-content: center;
-    padding: 15px 0;
-    font-size: 14px;
+
+  .office-page .office-sidebar {
+    transform: translateX(100%);
+    width: 270px;
+    box-shadow: -8px 0 25px rgba(0, 0, 0, 0.25);
   }
-  
-  .office-main-content {
-    margin-left: 60px;
-    padding: 15px;
+
+  .office-page.mobile-menu-open .office-sidebar {
+    transform: translateX(0);
   }
-  
-  .office-main-content h2 {
+
+  .office-page .sidebar-toggle-btn {
+    display: none;
+  }
+
+  .office-page .mobile-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.5);
+    z-index: 1004;
+    backdrop-filter: blur(2px);
+  }
+
+  .office-page .office-main-content {
+    padding: 18px 16px 32px;
+  }
+
+  .office-page .section-header h2 {
     font-size: 22px;
+  }
+
+  .office-page .modal-actions {
+    flex-direction: column-reverse;
+  }
+
+  .office-page .cancel-btn,
+  .office-page .submit-btn {
+    width: 100%;
+  }
+
+  .office-page .success-message {
+    width: 90%;
     text-align: center;
-  }
-  
-  .delivery-table th,
-  .delivery-table td,
-  .withdrawal-table th,
-  .withdrawal-table td {
-    padding: 10px 5px;
-    font-size: 13px;
-  }
-  
-  .details-btn,
-  .confirm-btn,
-  .withdraw-btn {
-    padding: 3px 6px;
-    font-size: 11px;
-  }
-  
-  .modal-header h3 {
-    font-size: 18px;
-  }
-  
-  .form-group input {
-    padding: 8px;
-    font-size: 13px;
-  }
-  
-  .success-message {
-    font-size: 14px;
-    padding: 12px 20px;
-    max-width: 90%;
-    text-align: center;
+    justify-content: center;
   }
 }
