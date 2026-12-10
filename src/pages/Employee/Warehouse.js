@@ -1,382 +1,202 @@
 import React, { useState, useEffect } from 'react';
-import './Support.css';
+import './Warehouse.css';
 import { useAuth } from '../../context/AuthContext';
 
-// --- أيقونات SVG بصرية ---
-const IconActivation = () => <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="8.5" cy="7" r="4"></circle><polyline points="17 11 19 13 23 9"></polyline></svg>;
-const IconReturn = () => <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="9 14 4 9 9 4"></polyline><path d="M20 20v-7a4 4 0 0 0-4-4H4"></path></svg>;
-const IconTruck = () => <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="1" y="3" width="15" height="13"></rect><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"></polygon><circle cx="5.5" cy="18.5" r="2.5"></circle><circle cx="18.5" cy="18.5" r="2.5"></circle></svg>;
-const IconSearch = () => <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>;
-const IconCalendar = () => <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>;
-const IconCheck = () => <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>;
-const IconMenu = () => <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg>;
-const IconSun = () => <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></svg>;
-const IconMoon = () => <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>;
-const IconChevronLeft = () => <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>;
-const IconChevronRight = () => <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>;
-
-const STATUS_LABELS = {
-  delivered: 'تم التسليم',
-  not_delivered: 'لم يُستلم',
-  in_office: 'في المكتب',
-  extended: 'تم التمديد',
-  returned: 'مُرجع'
-};
-
-const Support = () => {
+const Warehouse = () => {
   const { user } = useAuth();
-  const [activeTab, setActiveTab] = useState('طلبات التفعيل');
-  const [searchTerm, setSearchTerm] = useState('');
-  const [showSuccessMessage, setShowSuccessMessage] = useState(false);
-  const [successMessage, setSuccessMessage] = useState('');
-  const [activationRequests, setActivationRequests] = useState([]);
+  const [activeTab, setActiveTab] = useState('المنتجات القادمة');
+  const [incomingProducts, setIncomingProducts] = useState([]);
   const [returnRequests, setReturnRequests] = useState([]);
-  const [trackingOrders, setTrackingOrders] = useState([]);
-  const [selectedDay, setSelectedDay] = useState(1);
+  const [selectedProduct, setSelectedProduct] = useState(null);
+  const [selectedReturn, setSelectedReturn] = useState(null);
+  const [showStorageModal, setShowStorageModal] = useState(false);
+  const [showBoxDetails, setShowBoxDetails] = useState([]);
+  const [boxQuantities, setBoxQuantities] = useState([0]);
+  const [showInspectionModal, setShowInspectionModal] = useState(false);
+  const [inspectionForm, setInspectionForm] = useState({
+    status: null,
+    restockDecision: null,
+    newBoxes: []
+  });
 
-  // حالات بصرية للواجهة
-  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(() => sessionStorage.getItem('supportSidebarCollapsed') === 'true');
-  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-  const [darkMode, setDarkMode] = useState(() => localStorage.getItem('darkMode') === 'true');
-
-  useEffect(() => {
-    localStorage.setItem('darkMode', darkMode);
-  }, [darkMode]);
-
-  const toggleSidebar = () => {
-    const next = !isSidebarCollapsed;
-    setIsSidebarCollapsed(next);
-    sessionStorage.setItem('supportSidebarCollapsed', String(next));
-  };
-
-  // جلب طلبات التفعيل
-  const fetchActivationRequests = async () => {
-    if (!user?.token) return;
-    try {
-      const response = await fetch(`${process.env.REACT_APP_API_URL}/api/support/activation-requests`   , {
-        headers: { Authorization: `Bearer ${user.token}` }
-      });
-      if (!response.ok) throw new Error('فشل في جلب طلبات التفعيل');
-      const data = await response.json();
-      setActivationRequests(data.requests || []);
-    } catch (error) {
-      console.error('خطأ في جلب طلبات التفعيل:', error.message);
-      alert('حدث خطأ أثناء جلب طلبات التفعيل.');
-    }
-  };
-
-  // جلب طلبات الإرجاع
+  // === جلب البيانات ===
   const fetchReturnRequests = async () => {
     if (!user?.token) return;
     try {
-      const response = await fetch('http://localhost:5000/api/support/return-requests', {
+      const res = await fetch(`${process.env.REACT_APP_API_URL}/api/warehouse/return-requests`, {
         headers: { Authorization: `Bearer ${user.token}` }
       });
-      if (!response.ok) throw new Error('فشل في جلب طلبات الإرجاع');
-      const data = await response.json();
+      if (!res.ok) throw new Error('فشل في جلب الطلبات المرتجعة');
+      const data = await res.json();
       setReturnRequests(data.requests || []);
     } catch (error) {
-      console.error('خطأ في جلب طلبات الإرجاع:', error.message);
-      alert('حدث خطأ أثناء جلب طلبات الإرجاع.');
+      alert('فشل في جلب الطلبات المرتجعة.');
     }
   };
 
-  // جلب طلبات التتبع حسب اليوم
-  const fetchTrackingOrders = async (day) => {
+  const fetchIncomingProducts = async () => {
     if (!user?.token) return;
     try {
-      const response = await fetch(`http://localhost:5000/api/support/tracking-orders/${day}`, {
+      const res = await fetch(`${process.env.REACT_APP_API_URL}/api/warehouse/incoming-products`, {
         headers: { Authorization: `Bearer ${user.token}` }
       });
-      if (!response.ok) throw new Error('فشل في جلب طلبات التتبع');
-      const data = await response.json();
-      setTrackingOrders(data.orders || []);
+      if (!res.ok) throw new Error('فشل في جلب المنتجات القادمة');
+      const data = await res.json();
+      setIncomingProducts(data.products || []);
     } catch (error) {
-      console.error('خطأ في جلب طلبات التتبع:', error.message);
-      alert('حدث خطأ أثناء جلب طلبات التتبع.');
+      alert('فشل في جلب المنتجات القادمة.');
     }
   };
 
   useEffect(() => {
-    if (user?.token) {
-      if (activeTab === 'طلبات التفعيل') {
-        fetchActivationRequests();
-      } else if (activeTab === 'طلبات الإرجاع') {
-        fetchReturnRequests();
-      } else if (activeTab === 'تتبع التوصيل') {
-        fetchTrackingOrders(selectedDay);
-      }
-    }
-  }, [user, activeTab, selectedDay]);
-
-  // تفعيل حساب تاجر
-  const handleActivateAccount = async (accountId) => {
-    if (!user?.token) {
-      alert('يجب تسجيل الدخول أولاً.');
-      return;
-    }
-
-    try {
-      const response = await fetch(`http://localhost:5000/api/support/activate/${accountId}`, {
-        method: 'PUT',
-        headers: { Authorization: `Bearer ${user.token}` }
-      });
-
-      if (!response.ok) throw new Error('فشل في تفعيل الحساب');
-
-      setSuccessMessage('تم تفعيل الحساب بنجاح.');
-      setShowSuccessMessage(true);
-
-      fetchActivationRequests();
-
-      setTimeout(() => {
-        setShowSuccessMessage(false);
-      }, 3000);
-    } catch (error) {
-      console.error('خطأ في تفعيل الحساب:', error.message);
-      alert('فشل في تفعيل الحساب.');
-    }
-  };
-
-  // حذف حساب تاجر
-  const handleDeleteAccount = async (accountId) => {
-    if (!user?.token) {
-      alert('يجب تسجيل الدخول أولاً.');
-      return;
-    }
-
-    if (!window.confirm('هل أنت متأكد أنك تريد حذف هذا الحساب؟')) return;
-
-    try {
-      const response = await fetch(`http://localhost:5000/api/support/delete/${accountId}`, {
-        method: 'DELETE',
-        headers: { Authorization: `Bearer ${user.token}` }
-      });
-
-      if (!response.ok) throw new Error('فشل في حذف الحساب');
-
-      setSuccessMessage('تم حذف الحساب بنجاح.');
-      setShowSuccessMessage(true);
-
-      fetchActivationRequests();
-
-      setTimeout(() => {
-        setShowSuccessMessage(false);
-      }, 3000);
-    } catch (error) {
-      console.error('خطأ في حذف الحساب:', error.message);
-      alert('فشل في حذف الحساب.');
-    }
-  };
-
-  // قبول طلب إرجاع
-  const handleApproveReturn = async (orderId) => {
-    if (!user?.token) {
-      alert('يجب تسجيل الدخول أولاً.');
-      return;
-    }
-
-    if (!window.confirm('هل أنت متأكد من قبول طلب الإرجاع؟')) return;
-
-    try {
-      const response = await fetch('http://localhost:5000/api/support/approve-return', {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${user.token}`,
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({ orderId })
-      });
-
-      if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.message || 'فشل في قبول الإرجاع');
-      }
-
-      const data = await response.json();
-      setSuccessMessage(data.message);
-      setShowSuccessMessage(true);
-
+    if (activeTab === 'الطلبات المرتجعة') {
       fetchReturnRequests();
-
-      setTimeout(() => {
-        setShowSuccessMessage(false);
-      }, 3000);
-    } catch (error) {
-      console.error('خطأ في قبول الإرجاع:', error.message);
-      alert('فشل في قبول الإرجاع: ' + error.message);
+    } else if (activeTab === 'المنتجات القادمة') {
+      fetchIncomingProducts();
     }
+  }, [activeTab, user?.token]);
+
+  // === التخزين ===
+  const handleConfirmClick = (product) => {
+    setSelectedProduct(product);
+    setShowStorageModal(true);
+    setBoxQuantities([0]);
   };
 
-  // رفض طلب إرجاع
-  const handleRejectReturn = async (orderId) => {
-    if (!user?.token) {
-      alert('يجب تسجيل الدخول أولاً.');
+  const addBox = () => {
+    setBoxQuantities([...boxQuantities, 0]);
+  };
+
+  const updateBoxQuantity = (index, value) => {
+    const newQuantities = [...boxQuantities];
+    const numValue = Number(value);
+    newQuantities[index] = isNaN(numValue) ? 0 : Math.max(0, numValue);
+    setBoxQuantities(newQuantities);
+  };
+
+  const handleSaveDistribution = async () => {
+    if (!selectedProduct || !user?.token) return;
+
+    const total = boxQuantities.reduce((sum, q) => sum + q, 0);
+    if (total !== selectedProduct.quantity) {
+      alert(`المجموع (${total}) لا يساوي الكمية الإجمالية (${selectedProduct.quantity})`);
       return;
     }
 
-    if (!window.confirm('هل أنت متأكد من رفض طلب الإرجاع؟')) return;
+   try {
+    const res = await fetch(`${process.env.REACT_APP_API_URL}/api/warehouse/distribute-boxes`, {
+      method: 'POST',
+      headers: { 'Authorization': `Bearer ${user.token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ productId: selectedProduct.id, boxes: boxQuantities.map(q => ({ quantity: q })) })
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.message);
 
-    try {
-      const response = await fetch('http://localhost:5000/api/support/reject-return', {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${user.token}`,
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({ orderId })
-      });
+    // ✅ استخدم البيانات المرسلة من الـ backend مباشرةً
+    setShowStorageModal(false);
+    setShowBoxDetails(data.newlyStoredBoxes || []);
+  } catch (error) {
+    alert('خطأ: ' + error.message);
+  }
+};
 
-      if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.message || 'فشل في رفض الإرجاع');
-      }
-
-      const data = await response.json();
-      setSuccessMessage(data.message);
-      setShowSuccessMessage(true);
-
-      fetchReturnRequests();
-
-      setTimeout(() => {
-        setShowSuccessMessage(false);
-      }, 3000);
-    } catch (error) {
-      console.error('خطأ في رفض الإرجاع:', error.message);
-      alert('فشل في رفض الإرجاع: ' + error.message);
-    }
+  const handleFinishBoxDetails = () => {
+    setShowBoxDetails([]);
+    fetchIncomingProducts();
   };
 
-  // تحديث حالة التتبع
-  const handleUpdateTrackingStatus = async (orderId, newStatus) => {
-    if (!user?.token) {
-      alert('يجب تسجيل الدخول أولاً.');
-      return;
-    }
-
-    const notes = prompt('أضف ملاحظة (اختياري):');
-
-    try {
-      const response = await fetch(`http://localhost:5000/api/support/update-tracking-status/${orderId}`, {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${user.token}`,
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-          day: selectedDay,
-          status: newStatus,
-          notes: notes || null
-        })
-      });
-
-      if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.message || 'فشل في تحديث الحالة');
-      }
-
-      const data = await response.json();
-      setSuccessMessage(data.message);
-      setShowSuccessMessage(true);
-
-      fetchTrackingOrders(selectedDay);
-
-      setTimeout(() => {
-        setShowSuccessMessage(false);
-      }, 3000);
-    } catch (error) {
-      console.error('خطأ في تحديث الحالة:', error.message);
-      alert('فشل في تحديث الحالة: ' + error.message);
-    }
+  // === فحص الإرجاع ===
+  const openInspectionModal = (order) => {
+    setSelectedReturn(order);
+    setShowInspectionModal(true);
+    setInspectionForm({ status: null, restockDecision: null, newBoxes: [] });
   };
+
+  const addNewBox = () => {
+    setInspectionForm(prev => ({
+      ...prev,
+      newBoxes: [...prev.newBoxes, { quantity: 1 }]
+    }));
+  };
+
+  const removeNewBox = (index) => {
+    setInspectionForm(prev => ({
+      ...prev,
+      newBoxes: prev.newBoxes.filter((_, i) => i !== index)
+    }));
+  };
+
+  const updateNewBoxQuantity = (index, value) => {
+    const newQuantities = [...inspectionForm.newBoxes];
+    const numValue = Number(value);
+    newQuantities[index] = isNaN(numValue) ? 1 : Math.max(1, numValue);
+    setInspectionForm(prev => ({ ...prev, newBoxes: newQuantities }));
+  };
+
+  const handleInspectionSubmit = async () => {
+  if (!selectedReturn || !inspectionForm.status || !user?.token) return;
+
+  try {
+    const payload = {
+      orderId: selectedReturn.orderId,
+      inspectionStatus: inspectionForm.status,
+      restockDecision: inspectionForm.restockDecision
+    };
+
+    if (inspectionForm.restockDecision === 'new') {
+      payload.newBoxes = inspectionForm.newBoxes;
+    }
+
+    const res = await fetch(`${process.env.REACT_APP_API_URL}/api/warehouse/inspect-return-item`, {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${user.token}`,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify(payload)
+    });
+
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.message || 'فشل في الفحص');
+
+    // ✅ عرض تفاصيل الصناديق فورًا
+    if (data.boxDetails && data.boxDetails.length > 0) {
+      setShowBoxDetails(data.boxDetails);
+    }
+
+    fetchReturnRequests();
+    setShowInspectionModal(false);
+    // لا حاجة لـ alert — النافذة تُظهر التفاصيل
+  } catch (error) {
+    alert('خطأ: ' + error.message);
+  }
+};
 
   const menuItems = [
-    { id: 'طلبات التفعيل', icon: <IconActivation />, label: 'طلبات التفعيل', count: activationRequests.length },
-    { id: 'طلبات الإرجاع', icon: <IconReturn />, label: 'طلبات الإرجاع', count: returnRequests.length },
-    { id: 'تتبع التوصيل', icon: <IconTruck />, label: 'تتبع التوصيل', count: trackingOrders.length }
+    { id: 'المنتجات القادمة', icon: '📦', label: 'المنتجات القادمة' },
+    { id: 'الطلبات المرتجعة', icon: '↩️', label: 'الطلبات المرتجعة' }
   ];
 
-  const handleTabSelect = (tabId) => {
-    setActiveTab(tabId);
-    setSearchTerm('');
-    if (window.innerWidth <= 768) setIsMobileMenuOpen(false);
-  };
-
-  // تصفية القوائم حسب البحث
-  const normalizedQuery = searchTerm.trim().toLowerCase();
-
-  const filteredActivationRequests = !normalizedQuery
-    ? activationRequests
-    : activationRequests.filter((req) =>
-        [req.id, req.merchantName, req.storeName, req.phone, req.email]
-          .some((val) => String(val ?? '').toLowerCase().includes(normalizedQuery))
-      );
-
-  const filteredReturnRequests = !normalizedQuery
-    ? returnRequests
-    : returnRequests.filter((req) =>
-        [req.orderId, req.productName, req.buyerName, req.returnReason]
-          .some((val) => String(val ?? '').toLowerCase().includes(normalizedQuery))
-      );
-
-  const filteredTrackingOrders = !normalizedQuery
-    ? trackingOrders
-    : trackingOrders.filter((order) =>
-        [order.orderId, order.storeName, order.buyerName, order.buyerPhone, order.lastStatus]
-          .some((val) => String(val ?? '').toLowerCase().includes(normalizedQuery))
-      );
-
   return (
-    <div className={`support-page ${darkMode ? 'dark-mode' : ''} ${isSidebarCollapsed ? 'sidebar-collapsed' : ''} ${isMobileMenuOpen ? 'mobile-menu-open' : ''}`}>
-      {/* الهيدر العلوي */}
-      <header className="support-header">
-        <div className="header-right">
-          <button className="mobile-menu-toggle" onClick={() => setIsMobileMenuOpen(true)} aria-label="فتح القائمة">
-            <IconMenu />
-          </button>
-          <span className="header-badge">لوحة فريق الدعم</span>
-        </div>
-
+    <div className="warehouse-page">
+      <header className="warehouse-header">
+        <div className="logo">Stooreify - مستودع</div>
         <div className="user-info">
-          <button className="theme-toggle" onClick={() => setDarkMode(!darkMode)} title="تبديل المظهر">
-            {darkMode ? <IconSun /> : <IconMoon />}
-          </button>
-          <div className="user-badge">
-            <span>{user?.name} {user?.last_name}</span>
-            <span className="user-team-tag">فريق الدعم</span>
-          </div>
+          {user?.name} — {user?.team === 'warehouse' ? 'مستودع' : 'غير محدد'}
         </div>
       </header>
 
-      {isMobileMenuOpen && <div className="mobile-overlay" onClick={() => setIsMobileMenuOpen(false)} />}
-
-      {/* القائمة الجانبية */}
-      <aside className="support-sidebar">
-        <div className="sidebar-header">
-          {!isSidebarCollapsed && <div className="logo">Stooreify</div>}
-          <button
-            className="sidebar-toggle-btn"
-            onClick={toggleSidebar}
-            title={isSidebarCollapsed ? 'توسيع القائمة' : 'طي القائمة'}
-          >
-            {isSidebarCollapsed ? <IconChevronLeft /> : <IconChevronRight />}
-          </button>
-        </div>
-
+      <aside className="warehouse-sidebar">
         <nav className="sidebar-nav">
           <ul>
-            {menuItems.map((item) => (
+            {menuItems.map(item => (
               <li key={item.id}>
                 <button
                   className={`nav-item ${activeTab === item.id ? 'active' : ''}`}
-                  onClick={() => handleTabSelect(item.id)}
-                  title={isSidebarCollapsed ? item.label : ''}
+                  onClick={() => setActiveTab(item.id)}
                 >
-                  <span className="nav-item-main">
-                    <span className="nav-icon">{item.icon}</span>
-                    {!isSidebarCollapsed && <span className="nav-text">{item.label}</span>}
-                  </span>
-                  {!isSidebarCollapsed && <span className="nav-count">{item.count}</span>}
+                  <span className="nav-icon">{item.icon}</span>
+                  <span className="nav-text">{item.label}</span>
                 </button>
               </li>
             ))}
@@ -384,103 +204,10 @@ const Support = () => {
         </nav>
       </aside>
 
-      {/* المحتوى الرئيسي */}
-      <main className="support-main-content">
-        {/* تبويب: طلبات التفعيل */}
-        {activeTab === 'طلبات التفعيل' && (
+      <main className="warehouse-main-content">
+        {activeTab === 'الطلبات المرتجعة' && (
           <div className="section">
-            <div className="section-header">
-              <div>
-                <h2>طلبات التفعيل</h2>
-                <p className="section-subtitle">مراجعة حسابات التجار الجديدة وتفعيلها أو حذفها</p>
-              </div>
-              <div className="header-controls">
-                <div className="search-box">
-                  <IconSearch />
-                  <input
-                    type="text"
-                    className="search-input"
-                    placeholder="بحث بالاسم، المتجر، الهاتف..."
-                    value={searchTerm}
-                    onChange={(e) => setSearchTerm(e.target.value)}
-                  />
-                </div>
-                <div className="count-pill">
-                  الإجمالي: <span>{filteredActivationRequests.length}</span>
-                </div>
-              </div>
-            </div>
-
-            <div className="table-container">
-              <table className="table">
-                <thead>
-                  <tr>
-                    <th>ID</th>
-                    <th>الاسم</th>
-                    <th>اسم المتجر</th>
-                    <th>الهاتف</th>
-                    <th>البريد الإلكتروني</th>
-                    <th>الإجراءات</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {filteredActivationRequests.length === 0 ? (
-                    <tr>
-                      <td colSpan="6" className="no-data">لا توجد طلبات تفعيل</td>
-                    </tr>
-                  ) : (
-                    filteredActivationRequests.map((req) => (
-                      <tr key={req.id}>
-                        <td><span className="id-badge">#{req.id}</span></td>
-                        <td><strong>{req.merchantName}</strong></td>
-                        <td><span className="store-pill">{req.storeName}</span></td>
-                        <td><span className="phone-text">{req.phone}</span></td>
-                        <td>{req.email}</td>
-                        <td>
-                          <div className="actions-group">
-                            <button className="action-btn approve" onClick={() => handleActivateAccount(req.id)}>
-                              <IconCheck />
-                              <span>تفعيل</span>
-                            </button>
-                            <button className="action-btn reject" onClick={() => handleDeleteAccount(req.id)}>
-                              حذف
-                            </button>
-                          </div>
-                        </td>
-                      </tr>
-                    ))
-                  )}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        )}
-
-        {/* تبويب: طلبات الإرجاع */}
-        {activeTab === 'طلبات الإرجاع' && (
-          <div className="section">
-            <div className="section-header">
-              <div>
-                <h2>طلبات الإرجاع</h2>
-                <p className="section-subtitle">معالجة طلبات إرجاع المنتجات واتخاذ القرار المناسب</p>
-              </div>
-              <div className="header-controls">
-                <div className="search-box">
-                  <IconSearch />
-                  <input
-                    type="text"
-                    className="search-input"
-                    placeholder="بحث برقم الطلب، المنتج، المشتري..."
-                    value={searchTerm}
-                    onChange={(e) => setSearchTerm(e.target.value)}
-                  />
-                </div>
-                <div className="count-pill">
-                  الإجمالي: <span>{filteredReturnRequests.length}</span>
-                </div>
-              </div>
-            </div>
-
+            <h2>الطلبات المرتجعة</h2>
             <div className="table-container">
               <table className="table">
                 <thead>
@@ -488,34 +215,28 @@ const Support = () => {
                     <th>ID الطلب</th>
                     <th>اسم المنتج</th>
                     <th>الكمية</th>
-                    <th>اسم المشتري</th>
-                    <th>السبب</th>
+                    <th>اسم المتجر</th>
+                    <th>سبب الإرجاع</th>
                     <th>الإجراءات</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {filteredReturnRequests.length === 0 ? (
+                  {returnRequests.length === 0 ? (
                     <tr>
-                      <td colSpan="6" className="no-data">لا توجد طلبات إرجاع</td>
+                      <td colSpan="6" className="no-data">لا توجد طلبات مرتجعة</td>
                     </tr>
                   ) : (
-                    filteredReturnRequests.map((req) => (
-                      <tr key={req.orderId}>
-                        <td><span className="id-badge">#{req.orderId}</span></td>
-                        <td><strong>{req.productName}</strong></td>
-                        <td><span className="qty-badge">{req.quantity}</span></td>
-                        <td>{req.buyerName}</td>
-                        <td className="reason-cell">{req.returnReason || 'غير محدد'}</td>
+                    returnRequests.map(order => (
+                      <tr key={order.orderId}>
+                        <td>{order.orderId}</td>
+                        <td>{order.productName}</td>
+                        <td>{order.quantity}</td>
+                        <td>{order.storeName}</td>
+                        <td>{order.returnReason || 'غير محدد'}</td>
                         <td>
-                          <div className="actions-group">
-                            <button className="action-btn approve" onClick={() => handleApproveReturn(req.orderId)}>
-                              <IconCheck />
-                              <span>قبول</span>
-                            </button>
-                            <button className="action-btn reject" onClick={() => handleRejectReturn(req.orderId)}>
-                              رفض
-                            </button>
-                          </div>
+                          <button className="action-btn inspect" onClick={() => openInspectionModal(order)}>
+                            فحص المنتج
+                          </button>
                         </td>
                       </tr>
                     ))
@@ -526,145 +247,162 @@ const Support = () => {
           </div>
         )}
 
-        {/* تبويب: تتبع التوصيل */}
-        {activeTab === 'تتبع التوصيل' && (
-          <div className="section">
-            <div className="section-header">
-              <div>
-                <h2>تتبع التوصيل — اليوم {selectedDay}</h2>
-                <p className="section-subtitle">متابعة حالة تسليم الطرود وتحديثها يومياً</p>
-              </div>
-              <div className="header-controls">
-                <div className="search-box">
-                  <IconSearch />
-                  <input
-                    type="text"
-                    className="search-input"
-                    placeholder="بحث برقم الطلب، المتجر، المشتري..."
-                    value={searchTerm}
-                    onChange={(e) => setSearchTerm(e.target.value)}
-                  />
-                </div>
-                <div className="count-pill">
-                  الطلبات: <span>{filteredTrackingOrders.length}</span>
-                </div>
-              </div>
-            </div>
-
-            <div className="tracking-toolbar">
-              <div className="day-selector">
-                {[1, 2, 3].map((day) => (
-                  <button
-                    key={day}
-                    className={`day-btn ${selectedDay === day ? 'active' : ''}`}
-                    onClick={() => setSelectedDay(day)}
-                  >
-                    <IconCalendar />
-                    <span>اليوم {day}</span>
-                  </button>
-                ))}
-              </div>
-              <div className="day-hint">
-                {selectedDay === 3
-                  ? 'اليوم الثالث: يمكنك تمديد مهلة التوصيل أو تسجيل الطلب كمُرجع'
-                  : 'حدّث حالة الطرد بناءً على تواصل شركة التوصيل والمشتري'}
-              </div>
-            </div>
-
-            <div className="table-container">
-              <table className="table">
+        {activeTab === 'المنتجات القادمة' && (
+          <div className="incoming-section">
+            <h2>المنتجات القادمة</h2>
+            <div className="incoming-table-container">
+              <table className="incoming-table">
                 <thead>
                   <tr>
-                    <th>ID الطلب</th>
-                    <th>اسم المتجر</th>
-                    <th>اسم المشتري</th>
-                    <th>الهاتف</th>
-                    <th>الحالة الحالية</th>
-                    <th>الإجراءات</th>
+                    <th>ID عملية التخزين</th>
+                    <th>اسم المنتج</th>
+                    <th>الكمية</th>
+                    <th>النوع</th>
+                    <th>فعل</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {filteredTrackingOrders.length === 0 ? (
+                  {incomingProducts.length === 0 ? (
                     <tr>
-                      <td colSpan="6" className="no-data">لا توجد طلبات اليوم</td>
+                      <td colSpan="5" style={{ textAlign: 'center', padding: '20px' }}>
+                        لا توجد منتجات قادمة حاليًا.
+                      </td>
                     </tr>
                   ) : (
-                    filteredTrackingOrders.map((order) => (
-                      <tr key={order.orderId}>
-                        <td><span className="id-badge">#{order.orderId}</span></td>
-                        <td><span className="store-pill">{order.storeName}</span></td>
-                        <td><strong>{order.buyerName}</strong></td>
-                        <td><span className="phone-text">{order.buyerPhone}</span></td>
+                    incomingProducts.map((product) => (
+                      <tr key={product.id}>
+                        <td>{product.id}</td>
+                        <td>{product.productName}</td>
+                        <td>{product.quantity}</td>
+                        <td>{product.type}</td>
                         <td>
-                          <div className="status-cell-wrap">
-                            <span className={`status-badge ${order.lastStatus || ''}`}>
-                              {STATUS_LABELS[order.lastStatus] || order.lastStatus || 'لم تُحدث'}
-                            </span>
-                            {order.isUpdatedToday && (
-                              <span className="today-tag">مُحدّث اليوم</span>
-                            )}
-                          </div>
-                        </td>
-                        <td>
-                          <div className="actions-group">
-                            {selectedDay === 3 ? (
-                              <>
-                                <button
-                                  className="action-btn extended"
-                                  onClick={() => handleUpdateTrackingStatus(order.orderId, 'extended')}
-                                >
-                                  تمديد
-                                </button>
-                                <button
-                                  className="action-btn return"
-                                  onClick={() => handleUpdateTrackingStatus(order.orderId, 'returned')}
-                                >
-                                  إرجاع
-                                </button>
-                              </>
-                            ) : (
-                              <>
-                                <button
-                                  className="action-btn delivered"
-                                  onClick={() => handleUpdateTrackingStatus(order.orderId, 'delivered')}
-                                >
-                                  تم التسليم
-                                </button>
-                                <button
-                                  className="action-btn not-delivered"
-                                  onClick={() => handleUpdateTrackingStatus(order.orderId, 'not_delivered')}
-                                >
-                                  لم يُستلم
-                                </button>
-                                <button
-                                  className="action-btn in-office"
-                                  onClick={() => handleUpdateTrackingStatus(order.orderId, 'in_office')}
-                                >
-                                  في المكتب
-                                </button>
-                              </>
-                            )}
-                          </div>
+                          <button className="action-btn confirm" onClick={() => handleConfirmClick(product)}>
+                            تأكيد التخزين
+                          </button>
                         </td>
                       </tr>
                     ))
                   )}
                 </tbody>
               </table>
+            </div>
+          </div>
+        )}
+
+        {/* نافذة التخزين */}
+        {showStorageModal && selectedProduct && (
+          <div className="modal-overlay" onClick={() => setShowStorageModal(false)}>
+            <div className="modal-content" onClick={e => e.stopPropagation()}>
+              <h3>توزيع المنتج على الصناديق</h3>
+              <p><strong>المنتج:</strong> {selectedProduct.productName}</p>
+              <p><strong>الكمية الإجمالية:</strong> {selectedProduct.quantity}</p>
+              <div className="boxes-input">
+                {boxQuantities.map((quantity, index) => (
+                  <div key={index} className="box-row">
+                    <label>الصندوق {index + 1}:</label>
+                    <input
+                      type="number"
+                      min="0"
+                      value={quantity}
+                      onChange={(e) => updateBoxQuantity(index, e.target.value)}
+                    />
+                  </div>
+                ))}
+                <button className="add-box-btn" onClick={addBox}>إضافة صندوق</button>
+              </div>
+              <div className="modal-actions">
+                <button className="cancel-btn" onClick={() => setShowStorageModal(false)}>إلغاء</button>
+                <button className="save-btn" onClick={handleSaveDistribution}>حفظ التوزيع</button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* عرض تفاصيل الصناديق بعد التخزين */}
+        {showBoxDetails.length > 0 && (
+          <div className="modal-overlay" onClick={handleFinishBoxDetails}>
+            <div className="modal-content" onClick={e => e.stopPropagation()} style={{ maxWidth: '600px' }}>
+              <h3>تفاصيل الصناديق بعد التخزين</h3>
+              <table className="stored-table">
+                <thead>
+                  <tr>
+                    <th>ID الصندوق</th>
+                    <th>الكمية</th>
+                    <th>المنطقة</th>
+                    <th>مكان التخزين</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {showBoxDetails.map((box, idx) => (
+                    <tr key={idx}>
+                      <td>{box.boxId}</td>
+                      <td>{box.quantity}</td>
+                      <td>{box.zone}</td>
+                      <td>{box.slot_number}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              <button className="finish-btn" onClick={handleFinishBoxDetails}>إنهاء</button>
+            </div>
+          </div>
+        )}
+
+        {/* نافذة فحص الإرجاع — بدون تغيير */}
+        {showInspectionModal && selectedReturn && (
+          <div className="modal-overlay" onClick={() => setShowInspectionModal(false)}>
+            <div className="modal-content" onClick={e => e.stopPropagation()}>
+              <h3>فحص المنتج — الطلب #{selectedReturn.orderId}</h3>
+              <p><strong>المنتج:</strong> {selectedReturn.productName}</p>
+              <p><strong>الكمية:</strong> {selectedReturn.quantity}</p>
+
+              {!inspectionForm.status ? (
+                <div className="inspection-options">
+                  <div className="option-group">
+                    <label>حالة المنتج:</label>
+                    <div>
+                      <button onClick={() => setInspectionForm(prev => ({ ...prev, status: 'good' }))}>سليم</button>
+                      <button onClick={() => setInspectionForm(prev => ({ ...prev, status: 'damaged' }))}>تالف</button>
+                    </div>
+                  </div>
+                </div>
+              ) : inspectionForm.status === 'good' && !inspectionForm.restockDecision ? (
+                <div className="restock-options">
+                  <button onClick={() => setInspectionForm(prev => ({ ...prev, restockDecision: 'original' }))}>
+                    الصندوق الأصلي
+                  </button>
+                  <button onClick={() => setInspectionForm(prev => ({ ...prev, restockDecision: 'new' }))}>
+                    صندوق جديد
+                  </button>
+                </div>
+              ) : inspectionForm.restockDecision === 'new' ? (
+                <div>
+                  <label>أدخل كميات الصناديق الجديدة (المجموع = {selectedReturn.quantity}):</label>
+                  {inspectionForm.newBoxes.map((box, index) => (
+                    <div key={index} className="box-row">
+                      <input
+                        type="number"
+                        min="1"
+                        value={box.quantity}
+                        onChange={(e) => updateNewBoxQuantity(index, e.target.value)}
+                      />
+                      <button type="button" onClick={() => removeNewBox(index)}>حذف</button>
+                    </div>
+                  ))}
+                  <button onClick={addNewBox}>إضافة صندوق</button>
+                  <button onClick={handleInspectionSubmit}>تأكيد</button>
+                </div>
+              ) : (
+                <button onClick={handleInspectionSubmit}>تأكيد الفحص</button>
+              )}
+
+              <button className="cancel-btn" onClick={() => setShowInspectionModal(false)}>إغلاق</button>
             </div>
           </div>
         )}
       </main>
-
-      {/* رسالة النجاح */}
-      {showSuccessMessage && (
-        <div className="success-message">
-          <IconCheck />
-          <span>{successMessage}</span>
-        </div>
-      )}
     </div>
   );
 };
 
-export default Support;
+export default Warehouse;
